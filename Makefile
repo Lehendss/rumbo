@@ -1,0 +1,29 @@
+API_PORT ?= 8000
+WEB_PORT ?= 5173
+export RUMBO_API_PORT = $(API_PORT)
+export RUMBO_WEB_PORT = $(WEB_PORT)
+
+.PHONY: setup api web dev test lint
+
+setup:
+	cd backend && uv sync
+	cd frontend && npm install
+
+api:
+	cd backend && uv run uvicorn app.main:app --reload --host 127.0.0.1 --port $(API_PORT)
+
+web:
+	cd frontend && npm run dev
+
+dev:
+	@trap 'kill 0' INT TERM EXIT; \
+	$(MAKE) --no-print-directory api & \
+	$(MAKE) --no-print-directory web & \
+	wait
+
+test:
+	cd backend && uv run pytest
+
+lint:
+	cd backend && uv run ruff check .
+	cd frontend && npm run lint
