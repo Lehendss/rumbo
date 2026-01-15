@@ -6,7 +6,7 @@ export RUMBO_WEB_PORT = $(WEB_PORT)
 .PHONY: setup api web dev test lint
 
 setup:
-	cd backend && uv sync
+	cd backend && uv sync && uv run alembic upgrade head
 	cd frontend && npm install
 
 api:
