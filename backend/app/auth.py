@@ -56,8 +56,13 @@ def current_user(
     if not token:
         raise unauthorized
     session = db.get(UserSession, token)
-    if session is None or session.expires_at <= utcnow() or not session.user.active:
+    now = utcnow()
+    if session is None or session.expires_at <= now or not session.user.active:
         raise unauthorized
+    # Expiración por inactividad: cada consulta extiende la sesión.
+    session.last_seen_at = now
+    session.expires_at = now + timedelta(hours=settings.session_hours)
+    db.commit()
     return session.user
 
 

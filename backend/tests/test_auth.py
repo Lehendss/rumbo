@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 from app.auth import SESSION_COOKIE
+from app.clock import utcnow
 from app.models import UserSession
 from tests.conftest import PASSWORD
 
@@ -75,3 +78,25 @@ def test_password_is_not_stored_in_plain_text(make_user):
 
     assert PASSWORD not in user.password_hash
     assert user.password_hash.startswith("$argon2")
+
+
+def test_expired_session_is_rejected(client, login, db):
+    login("ana@rumbo.ec")
+    session = db.get(UserSession, client.cookies.get(SESSION_COOKIE))
+    session.expires_at = utcnow() - timedelta(minutes=1)
+    db.commit()
+
+    assert client.get("/api/auth/me").status_code == 401
+
+
+def test_activity_extends_the_session(client, login, db):
+    login("ana@rumbo.ec")
+    token = client.cookies.get(SESSION_COOKIE)
+    session = db.get(UserSession, token)
+    session.expires_at = utcnow() + timedelta(minutes=5)
+    db.commit()
+
+    assert client.get("/api/auth/me").status_code == 200
+
+    db.refresh(session)
+    assert session.expires_at > utcnow() + timedelta(hours=7)
