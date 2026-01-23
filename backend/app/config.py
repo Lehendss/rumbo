@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="RUMBO_", env_file=".env", extra="ignore")
 
     database_path: Path = BACKEND_DIR / "rumbo.db"
+    session_hours: int = 8
     # En desarrollo cada copia del repo se sirve en <carpeta>.localhost, así dos
     # copias no comparten cookies de sesión.
     dev_host: str = f"{REPO_DIR.name}.localhost"

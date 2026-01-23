@@ -3,10 +3,10 @@ WEB_PORT ?= 5173
 export RUMBO_API_PORT = $(API_PORT)
 export RUMBO_WEB_PORT = $(WEB_PORT)
 
-.PHONY: setup api web dev test lint
+.PHONY: setup api web dev test lint seed
 
 setup:
-	cd backend && uv sync
+	cd backend && uv sync && uv run alembic upgrade head && uv run python -m app.seed
 	cd frontend && npm install
 
 api:
@@ -27,3 +27,6 @@ test:
 lint:
 	cd backend && uv run ruff check .
 	cd frontend && npm run lint
+
+seed:
+	cd backend && uv run python -m app.seed
