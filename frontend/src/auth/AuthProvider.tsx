@@ -24,8 +24,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function logout() {
     await api('/auth/logout', { method: 'POST' })
-    queryClient.clear()
+    // No usar queryClient.clear(): borraría también la consulta de 'me' que este
+    // componente está observando, y la pantalla seguiría mostrando al usuario.
     queryClient.setQueryData(['me'], null)
+    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' })
   }
 
   return (
