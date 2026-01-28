@@ -55,6 +55,7 @@ class VehicleUpdate(BaseModel):
     year: int | None = None
     type: VehicleType | None = None
     base: Base | None = None
+    odometer_km: int | None = Field(default=None, ge=0)
     status: VehicleStatus | None = None
 
     @field_validator("year")
