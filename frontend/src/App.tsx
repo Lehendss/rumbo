@@ -3,6 +3,8 @@ import { RequireAuth } from './auth/RequireAuth'
 import { Layout } from './components/Layout'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
+import { VehicleFormPage } from './pages/VehicleFormPage'
+import { VehiclesPage } from './pages/VehiclesPage'
 
 export default function App() {
   return (
@@ -17,6 +19,9 @@ export default function App() {
           }
         >
           <Route index element={<HomePage />} />
+          <Route path="vehiculos" element={<VehiclesPage />} />
+          <Route path="vehiculos/nuevo" element={<VehicleFormPage />} />
+          <Route path="vehiculos/:id/editar" element={<VehicleFormPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
