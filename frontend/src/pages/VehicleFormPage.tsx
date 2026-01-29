@@ -48,9 +48,7 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
   const queryClient = useQueryClient()
   const editing = vehicle !== undefined
   const [form, setForm] = useState<FormValues>(
-    vehicle
-      ? { ...vehicle, year: String(vehicle.year), odometer_km: String(vehicle.odometer_km) }
-      : emptyForm,
+    vehicle ? toFormValues(vehicle) : emptyForm,
   )
 
   const save = useMutation({
@@ -149,4 +147,19 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
       </Card>
     </div>
   )
+}
+
+function toFormValues(vehicle: Vehicle): FormValues {
+  // Solo los campos del formulario: la API rechaza los que sobran (id, created_at…).
+  const { plate, make, model, year, type, base, odometer_km, status } = vehicle
+  return {
+    plate,
+    make,
+    model,
+    year: String(year),
+    type,
+    base,
+    odometer_km: String(odometer_km),
+    status,
+  }
 }
