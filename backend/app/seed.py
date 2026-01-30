@@ -6,14 +6,48 @@ el tablero siempre tiene algo que mostrar.
     uv run python -m app.seed
 """
 
+import random
+from datetime import date
+
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401
 from app.auth import hash_password
+from app.clock import local_today
 from app.db import Base, SessionLocal
-from app.models import User
+from app.models import User, Vehicle
 
 DEMO_PASSWORD = "rumbo2026"
+
+# (tipo, marca, modelo, cantidad)
+FLEET = [
+    ("heavy_truck", "Hino", "Serie 500 GH", 4),
+    ("heavy_truck", "Chevrolet", "FVR", 2),
+    ("heavy_truck", "Hyundai", "HD120", 2),
+    ("light_truck", "Chevrolet", "NPR", 6),
+    ("light_truck", "Chevrolet", "NHR", 4),
+    ("light_truck", "Chevrolet", "NQR", 2),
+    ("light_truck", "Hino", "Dutro 300", 3),
+    ("light_truck", "Hyundai", "HD78", 2),
+    ("light_truck", "JAC", "N80", 1),
+    ("van", "Mercedes-Benz", "Sprinter 515", 4),
+    ("van", "Chevrolet", "N300 Max Cargo", 2),
+    ("van", "Hyundai", "H1", 2),
+    ("pickup", "Chevrolet", "D-Max", 3),
+    ("pickup", "Toyota", "Hilux", 2),
+    ("pickup", "Mazda", "BT-50", 1),
+]
+
+# Kilómetros por año según el tipo: los camiones de ruta recorren más.
+KM_PER_YEAR = {
+    "heavy_truck": (45_000, 65_000),
+    "light_truck": (30_000, 45_000),
+    "van": (25_000, 40_000),
+    "pickup": (18_000, 30_000),
+}
+
+# Primera letra de la placa: A Azuay, U Cañar (Cuenca); G Guayas, O El Oro (Guayaquil).
+PLATE_PROVINCES = {"Cuenca": "AAAU", "Guayaquil": "GGGO"}
 
 
 def reset(db: Session) -> None:
@@ -32,10 +66,59 @@ def seed_users(db: Session) -> list[User]:
     return users
 
 
+def make_plate(rng: random.Random, base: str, taken: set[str]) -> str:
+    letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    while True:
+        plate = (
+            rng.choice(PLATE_PROVINCES[base])
+            + rng.choice(letters)
+            + rng.choice(letters)
+            + f"-{rng.randint(1000, 9999)}"
+        )
+        if plate not in taken:
+            taken.add(plate)
+            return plate
+
+
+def seed_vehicles(db: Session, rng: random.Random, today: date) -> list[Vehicle]:
+    vehicles = []
+    taken: set[str] = set()
+    for vehicle_type, make, model, count in FLEET:
+        for _ in range(count):
+            base = "Cuenca" if rng.random() < 0.6 else "Guayaquil"
+            year = rng.randint(2012, 2025)
+            years_in_use = max(today.year - year, 0) + rng.random()
+            low, high = KM_PER_YEAR[vehicle_type]
+            vehicles.append(
+                Vehicle(
+                    plate=make_plate(rng, base, taken),
+                    make=make,
+                    model=model,
+                    year=year,
+                    type=vehicle_type,
+                    base=base,
+                    odometer_km=int(round(years_in_use * rng.randint(low, high), -1)),
+                    status="active",
+                )
+            )
+
+    # Las unidades más viejas: dos dadas de baja y una fuera de servicio.
+    oldest = sorted(vehicles, key=lambda v: (v.year, -v.odometer_km))
+    for vehicle in oldest[:2]:
+        vehicle.status = "retired"
+    oldest[2].status = "out_of_service"
+
+    db.add_all(vehicles)
+    return vehicles
+
+
 def main() -> None:
+    rng = random.Random(2026)
+    today = local_today()
     with SessionLocal() as db:
         reset(db)
         seed_users(db)
+        seed_vehicles(db, rng, today)
         db.commit()
     print(f"Datos de prueba cargados. Contraseña de los usuarios demo: {DEMO_PASSWORD}")
 

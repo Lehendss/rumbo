@@ -1,5 +1,10 @@
-import { Outlet, useNavigate } from 'react-router'
+import { NavLink, Outlet, useNavigate } from 'react-router'
 import { useAuth } from '../auth/context'
+
+const navItems = [
+  { to: '/', label: 'Inicio', end: true },
+  { to: '/vehiculos', label: 'Vehículos' },
+]
 
 export function Layout() {
   const { user, logout } = useAuth()
@@ -11,19 +16,40 @@ export function Layout() {
   }
 
   return (
-    <div className="min-h-screen">
-      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3">
-        <span className="text-lg font-semibold text-teal-700">Rumbo</span>
-        <div className="flex items-center gap-4 text-sm">
+    <div className="flex min-h-screen">
+      <aside className="w-56 shrink-0 border-r border-slate-200 bg-white">
+        <div className="px-5 py-4">
+          <span className="text-lg font-semibold text-teal-700">Rumbo</span>
+          <p className="text-xs text-slate-400">Transportes Rumbo Austral</p>
+        </div>
+        <nav className="space-y-1 px-3">
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `block rounded-md px-3 py-2 text-sm ${
+                  isActive ? 'bg-teal-50 font-medium text-teal-800' : 'text-slate-600 hover:bg-slate-50'
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+      <div className="flex-1">
+        <header className="flex items-center justify-end gap-4 border-b border-slate-200 bg-white px-6 py-3 text-sm">
           <span className="text-slate-600">{user?.name}</span>
           <button onClick={handleLogout} className="text-slate-500 hover:text-slate-800">
             Cerrar sesión
           </button>
-        </div>
-      </header>
-      <main className="p-6">
-        <Outlet />
-      </main>
+        </header>
+        <main className="p-6">
+          <Outlet />
+        </main>
+      </div>
     </div>
   )
 }
