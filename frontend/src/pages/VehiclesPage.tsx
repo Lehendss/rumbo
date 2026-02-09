@@ -39,11 +39,12 @@ export function VehiclesPage() {
             <Th>Sede</Th>
             <Th className="text-right">Kilometraje</Th>
             <Th>Estado</Th>
+            <Th />
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
-          {vehicles.isPending && <EmptyRow colSpan={7}>Cargando…</EmptyRow>}
-          {vehicles.data?.length === 0 && <EmptyRow colSpan={7}>No hay vehículos registrados.</EmptyRow>}
+          {vehicles.isPending && <EmptyRow colSpan={8}>Cargando…</EmptyRow>}
+          {vehicles.data?.length === 0 && <EmptyRow colSpan={8}>No hay vehículos registrados.</EmptyRow>}
           {vehicles.data?.map((vehicle) => (
             <tr key={vehicle.id} className="hover:bg-slate-50">
               <Td>
@@ -60,6 +61,11 @@ export function VehiclesPage() {
               <Td className="text-right tabular-nums">{formatKm(vehicle.odometer_km)}</Td>
               <Td>
                 <VehicleStatusBadge status={vehicle.status} />
+              </Td>
+              <Td className="text-right">
+                <Link to={`/vehiculos/${vehicle.id}/mantenimiento`} className="text-sm text-teal-700 hover:underline">
+                  Mantenimiento
+                </Link>
               </Td>
             </tr>
           ))}

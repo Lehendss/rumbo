@@ -4,6 +4,7 @@ import { Layout } from './components/Layout'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { VehicleFormPage } from './pages/VehicleFormPage'
+import { VehicleMaintenancePage } from './pages/VehicleMaintenancePage'
 import { VehiclesPage } from './pages/VehiclesPage'
 
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
           <Route path="vehiculos" element={<VehiclesPage />} />
           <Route path="vehiculos/nuevo" element={<VehicleFormPage />} />
           <Route path="vehiculos/:id/editar" element={<VehicleFormPage />} />
+          <Route path="vehiculos/:id/mantenimiento" element={<VehicleMaintenancePage />} />
         </Route>
       </Routes>
     </BrowserRouter>
