@@ -47,18 +47,23 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const editing = vehicle !== undefined
+  const [applyDefaultPlans, setApplyDefaultPlans] = useState(true)
   const [form, setForm] = useState<FormValues>(
     vehicle ? toFormValues(vehicle) : emptyForm,
   )
 
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const body = { ...form, year: Number(form.year), odometer_km: Number(form.odometer_km) }
       if (editing) {
         const { plate: _plate, ...changes } = body
         return api<Vehicle>(`/vehicles/${vehicle.id}`, { method: 'PATCH', body: changes })
       }
-      return api<Vehicle>('/vehicles', { method: 'POST', body })
+      const created = await api<Vehicle>('/vehicles', { method: 'POST', body })
+      if (applyDefaultPlans) {
+        await api(`/maintenance/vehicles/${created.id}/plans/defaults`, { method: 'POST' })
+      }
+      return created
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vehicles'] })
@@ -135,6 +140,17 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
               </Select>
             </Field>
           </div>
+          {!editing && (
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={applyDefaultPlans}
+                onChange={(e) => setApplyDefaultPlans(e.target.checked)}
+                className="rounded border-slate-300"
+              />
+              Aplicar los planes de mantenimiento por defecto de este tipo de vehículo
+            </label>
+          )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => navigate(-1)}>
               Cancelar
