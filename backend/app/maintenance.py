@@ -1,0 +1,283 @@
+# -*- coding: utf-8 -*-
+"""
+Mantenimiento de la flota.
+
+Cada vehiculo tiene uno o varios planes de mantenimiento ("cambio de aceite cada
+10000 km o 6 meses"). Este modulo habla directo con SQLite.
+"""
+import datetime
+import logging
+import sqlite3
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+
+from app.auth import current_user
+from app.config import settings
+
+log = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api/maintenance", tags=["maintenance"])
+
+KINDS = {
+    "oil": "Cambio de aceite y filtros",
+    "brakes": "Frenos",
+    "clutch": "Embrague",
+    "tires": "Llantas",
+    "alignment": "Alineación y balanceo",
+    "general": "Revisión general",
+}
+
+# Planes por defecto segun el tipo de vehiculo: (tipo, cada km, cada meses).
+# Frenos y embrague con intervalos mas cortos que los del fabricante porque las
+# unidades hacen rutas de sierra (Cuenca - Guayaquil, Cuenca - Loja).
+DEFAULT_PLANS = {
+    "heavy_truck": [
+        ("oil", 10000, 4),
+        ("brakes", 20000, 6),
+        ("clutch", 60000, None),
+        ("tires", 60000, None),
+        ("alignment", 15000, 6),
+        ("general", 30000, 12),
+    ],
+    "light_truck": [
+        ("oil", 7000, 4),
+        ("brakes", 20000, 6),
+        ("clutch", 50000, None),
+        ("tires", 50000, None),
+        ("alignment", 10000, 6),
+        ("general", 20000, 12),
+    ],
+    "van": [
+        ("oil", 8000, 6),
+        ("brakes", 25000, 12),
+        ("tires", 45000, None),
+        ("alignment", 10000, 6),
+        ("general", 20000, 12),
+    ],
+    "pickup": [
+        ("oil", 5000, 6),
+        ("brakes", 25000, 12),
+        ("tires", 45000, None),
+        ("alignment", 10000, 6),
+        ("general", 20000, 12),
+    ],
+}
+
+PLAN_FIELDS = ["kind", "interval_km", "interval_months", "last_done_on", "last_done_km"]
+
+
+def get_connection():
+    conn = sqlite3.connect(str(settings.database_path))
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+class MaintenanceRepository(object):
+
+    def __init__(self, conn=None):
+        if conn == None:
+            conn = get_connection()
+        self.conn = conn
+
+    def close(self):
+        try:
+            self.conn.close()
+        except:
+            pass
+
+    def get_vehicle(self, vehicle_id):
+        cur = self.conn.cursor()
+        cur.execute("SELECT * FROM vehicles WHERE id = ?", (vehicle_id,))
+        row = cur.fetchone()
+        cur.close()
+        return row
+
+    def get_plan(self, plan_id):
+        cur = self.conn.cursor()
+        cur.execute("SELECT * FROM maintenance_plans WHERE id = ?", (plan_id,))
+        row = cur.fetchone()
+        cur.close()
+        return row
+
+    def plans_for_vehicle(self, vehicle_id):
+        cur = self.conn.cursor()
+        cur.execute(
+            "SELECT * FROM maintenance_plans WHERE vehicle_id = ? ORDER BY id", (vehicle_id,)
+        )
+        rows = cur.fetchall()
+        cur.close()
+        return rows
+
+    def insert_plan(self, vehicle_id, kind, interval_km, interval_months, last_done_on,
+                    last_done_km):
+        cur = self.conn.cursor()
+        cur.execute(
+            "INSERT INTO maintenance_plans (vehicle_id, kind, interval_km, interval_months, "
+            "last_done_on, last_done_km, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (vehicle_id, kind, interval_km, interval_months, last_done_on, last_done_km,
+             datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S.%f")),
+        )
+        self.conn.commit()
+        plan_id = cur.lastrowid
+        cur.close()
+        return plan_id
+
+    def update_plan(self, plan_id, fields):
+        keys = [k for k in PLAN_FIELDS if k in fields]
+        if len(keys) == 0:
+            return
+        sql = "UPDATE maintenance_plans SET %s WHERE id = ?" % ", ".join(
+            ["%s = ?" % k for k in keys])
+        values = [fields[k] for k in keys]
+        values.append(plan_id)
+        cur = self.conn.cursor()
+        cur.execute(sql, values)
+        self.conn.commit()
+        cur.close()
+
+    def delete_plan(self, plan_id):
+        cur = self.conn.cursor()
+        cur.execute("DELETE FROM maintenance_plans WHERE id = ?", (plan_id,))
+        self.conn.commit()
+        cur.close()
+
+
+def plan_to_dict(row, extra={}):
+    d = {}
+    for k in row.keys():
+        d[k] = row[k]
+    d["kind_label"] = KINDS.get(row["kind"], row["kind"])
+    d.update(extra)
+    return d
+
+
+def parse_date(value):
+    if value == None or value == "":
+        return None
+    try:
+        return datetime.datetime.strptime(value, "%Y-%m-%d").date()
+    except:
+        raise HTTPException(status_code=422, detail="Fecha inválida: %s" % value)
+
+
+def parse_positive_int(data, key, name):
+    value = data.get(key)
+    if value == None or value == "":
+        return None
+    try:
+        value = int(value)
+    except:
+        raise HTTPException(status_code=422, detail="%s debe ser un número" % name)
+    if value <= 0:
+        raise HTTPException(status_code=422, detail="%s debe ser mayor que cero" % name)
+    return value
+
+
+def clean_plan(data, vehicle):
+    """Valida los datos de un plan que vienen del formulario."""
+    if data.get("kind") not in KINDS:
+        raise HTTPException(status_code=422, detail="Tipo de mantenimiento inválido")
+    interval_km = parse_positive_int(data, "interval_km", "El intervalo en km")
+    interval_months = parse_positive_int(data, "interval_months", "El intervalo en meses")
+    if interval_km == None and interval_months == None:
+        raise HTTPException(status_code=422,
+                            detail="El plan necesita un intervalo en km, en meses o ambos")
+    last_done_on = parse_date(data.get("last_done_on"))
+    if last_done_on == None:
+        last_done_on = datetime.date.today()
+    last_done_km = data.get("last_done_km")
+    if last_done_km == None or last_done_km == "":
+        last_done_km = vehicle["odometer_km"]
+    try:
+        last_done_km = int(last_done_km)
+    except:
+        raise HTTPException(status_code=422, detail="El kilometraje debe ser un número")
+    return {
+        "kind": data["kind"],
+        "interval_km": interval_km,
+        "interval_months": interval_months,
+        "last_done_on": last_done_on.isoformat(),
+        "last_done_km": last_done_km,
+    }
+
+
+@router.get("/kinds")
+async def list_kinds(user=Depends(current_user)):
+    return [{"value": k, "label": KINDS[k]} for k in KINDS]
+
+
+@router.get("/vehicles/{vehicle_id}/plans")
+async def vehicle_plans(vehicle_id: int, user=Depends(current_user)):
+    repo = MaintenanceRepository()
+    try:
+        vehicle = repo.get_vehicle(vehicle_id)
+        if vehicle == None:
+            raise HTTPException(status_code=404, detail="Vehículo no encontrado")
+        return [plan_to_dict(p) for p in repo.plans_for_vehicle(vehicle_id)]
+    finally:
+        repo.close()
+
+
+@router.post("/vehicles/{vehicle_id}/plans", status_code=201)
+async def create_plan(vehicle_id: int, request: Request, user=Depends(current_user)):
+    data = await request.json()
+    repo = MaintenanceRepository()
+    try:
+        vehicle = repo.get_vehicle(vehicle_id)
+        if vehicle == None:
+            raise HTTPException(status_code=404, detail="Vehículo no encontrado")
+        plan = clean_plan(data, vehicle)
+        plan_id = repo.insert_plan(vehicle_id, plan["kind"], plan["interval_km"],
+                                   plan["interval_months"], plan["last_done_on"],
+                                   plan["last_done_km"])
+        log.info("Plan %s creado para el vehiculo %s" % (plan_id, vehicle["plate"]))
+        return plan_to_dict(repo.get_plan(plan_id))
+    finally:
+        repo.close()
+
+
+@router.post("/vehicles/{vehicle_id}/plans/defaults", status_code=201)
+async def create_default_plans(vehicle_id: int, user=Depends(current_user)):
+    """Crea los planes por defecto del tipo de vehiculo. No duplica los que ya tiene."""
+    repo = MaintenanceRepository()
+    try:
+        vehicle = repo.get_vehicle(vehicle_id)
+        if vehicle == None:
+            raise HTTPException(status_code=404, detail="Vehículo no encontrado")
+        existing = [p["kind"] for p in repo.plans_for_vehicle(vehicle_id)]
+        today = datetime.date.today().isoformat()
+        for kind, interval_km, interval_months in DEFAULT_PLANS.get(vehicle["type"], []):
+            if kind in existing:
+                continue
+            repo.insert_plan(vehicle_id, kind, interval_km, interval_months, today,
+                             vehicle["odometer_km"])
+        return [plan_to_dict(p) for p in repo.plans_for_vehicle(vehicle_id)]
+    finally:
+        repo.close()
+
+
+@router.put("/plans/{plan_id}")
+async def update_plan(plan_id: int, request: Request, user=Depends(current_user)):
+    data = await request.json()
+    repo = MaintenanceRepository()
+    try:
+        plan = repo.get_plan(plan_id)
+        if plan == None:
+            raise HTTPException(status_code=404, detail="Plan no encontrado")
+        vehicle = repo.get_vehicle(plan["vehicle_id"])
+        repo.update_plan(plan_id, clean_plan(data, vehicle))
+        return plan_to_dict(repo.get_plan(plan_id))
+    finally:
+        repo.close()
+
+
+@router.delete("/plans/{plan_id}", status_code=204)
+async def delete_plan(plan_id: int, user=Depends(current_user)):
+    repo = MaintenanceRepository()
+    try:
+        if repo.get_plan(plan_id) == None:
+            raise HTTPException(status_code=404, detail="Plan no encontrado")
+        repo.delete_plan(plan_id)
+    finally:
+        repo.close()

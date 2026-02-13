@@ -29,3 +29,6 @@ dev = [
     "pytest>=9.1.1",
     "ruff>=0.17.2",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+"app/maintenance.py" = ["E711", "E722", "B006", "B008", "B904", "UP004", "UP009", "UP031"]

@@ -20,3 +20,16 @@ export type Vehicle = {
   status: VehicleStatus
   created_at: string
 }
+
+export type MaintenanceKind = 'oil' | 'brakes' | 'clutch' | 'tires' | 'alignment' | 'general'
+
+export type MaintenancePlan = {
+  id: number
+  vehicle_id: number
+  kind: MaintenanceKind
+  kind_label: string
+  interval_km: number | null
+  interval_months: number | null
+  last_done_on: string
+  last_done_km: number
+}

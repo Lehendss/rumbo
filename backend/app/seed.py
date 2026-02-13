@@ -7,7 +7,7 @@ el tablero siempre tiene algo que mostrar.
 """
 
 import random
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
 
@@ -15,7 +15,8 @@ import app.models  # noqa: F401
 from app.auth import hash_password
 from app.clock import local_today
 from app.db import Base, SessionLocal
-from app.models import User, Vehicle
+from app.maintenance import DEFAULT_PLANS
+from app.models import MaintenancePlan, User, Vehicle
 
 DEMO_PASSWORD = "rumbo2026"
 
@@ -112,13 +113,48 @@ def seed_vehicles(db: Session, rng: random.Random, today: date) -> list[Vehicle]
     return vehicles
 
 
+def seed_maintenance_plans(
+    db: Session, rng: random.Random, today: date, vehicles: list[Vehicle]
+) -> list[MaintenancePlan]:
+    """Planes por defecto para cada vehículo, con la última vez repartida en el pasado.
+
+    Alrededor del 10 % queda vencido: el último servicio se hizo hace un poco más
+    que el intervalo.
+    """
+    plans = []
+    for vehicle in vehicles:
+        if vehicle.status == "retired":
+            continue
+        for kind, interval_km, interval_months in DEFAULT_PLANS[vehicle.type]:
+            elapsed = rng.uniform(0.05, 1.12)
+            if interval_months:
+                last_done_on = today - timedelta(days=int(interval_months * 30.4 * elapsed))
+            else:
+                last_done_on = today - timedelta(days=rng.randint(30, 400))
+            km_elapsed = interval_km * (elapsed if interval_months else rng.uniform(0.05, 1.05))
+            plans.append(
+                MaintenancePlan(
+                    vehicle_id=vehicle.id,
+                    kind=kind,
+                    interval_km=interval_km,
+                    interval_months=interval_months,
+                    last_done_on=last_done_on,
+                    last_done_km=vehicle.odometer_km - int(round(km_elapsed, -1)),
+                )
+            )
+    db.add_all(plans)
+    return plans
+
+
 def main() -> None:
     rng = random.Random(2026)
     today = local_today()
     with SessionLocal() as db:
         reset(db)
         seed_users(db)
-        seed_vehicles(db, rng, today)
+        vehicles = seed_vehicles(db, rng, today)
+        db.flush()
+        seed_maintenance_plans(db, rng, today, vehicles)
         db.commit()
     print(f"Datos de prueba cargados. Contraseña de los usuarios demo: {DEMO_PASSWORD}")
 
