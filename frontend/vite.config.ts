@@ -35,7 +35,9 @@ export default defineConfig({
     strictPort: true,
     allowedHosts: ['.localhost'],
     proxy: {
-      '/api': `http://127.0.0.1:${apiPort}`,
+      // changeOrigin: false conserva el Host (<carpeta>.localhost): la API redirige
+      // localhost a secas, y la cookie de sesión queda en el host correcto.
+      '/api': { target: `http://127.0.0.1:${apiPort}`, changeOrigin: false },
     },
   },
 })
