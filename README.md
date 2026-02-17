@@ -33,3 +33,12 @@ cd frontend && npm install && npm run dev
 ```sh
 make test
 ```
+
+## Despliegue
+
+En producción corre un solo proceso: FastAPI sirve la API y el frontend compilado.
+
+```sh
+make build   # compila el frontend en frontend/dist
+make start   # http://rumbo.localhost:8000
+```

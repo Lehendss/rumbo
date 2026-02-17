@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     # En desarrollo cada copia del repo se sirve en <carpeta>.localhost, así dos
     # copias no comparten cookies de sesión.
     dev_host: str = f"{REPO_DIR.name}.localhost"
+    # Build del frontend (npm run build). Si existe, FastAPI lo sirve en "/".
+    frontend_dist: Path = REPO_DIR / "frontend" / "dist"
 
     @property
     def database_url(self) -> str:

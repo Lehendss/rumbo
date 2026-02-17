@@ -3,7 +3,7 @@ WEB_PORT ?= 5173
 export RUMBO_API_PORT = $(API_PORT)
 export RUMBO_WEB_PORT = $(WEB_PORT)
 
-.PHONY: setup api web dev test lint seed
+.PHONY: setup api web dev test lint seed build start
 
 setup:
 	cd backend && uv sync && uv run alembic upgrade head && uv run python -m app.seed
@@ -30,3 +30,10 @@ lint:
 
 seed:
 	cd backend && uv run python -m app.seed
+
+build:
+	cd frontend && npm run build
+
+# Un solo proceso: la API sirve también el frontend compilado (make build antes).
+start:
+	cd backend && uv run uvicorn app.main:app --host 127.0.0.1 --port $(API_PORT)
