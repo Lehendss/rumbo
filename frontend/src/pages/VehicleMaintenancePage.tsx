@@ -3,6 +3,8 @@ import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from '../api/client'
 import type { MaintenanceKind, MaintenancePlan, Vehicle } from '../api/types'
+import { MaintenanceStatusBadge } from '../components/MaintenanceStatusBadge'
+import { NextDue } from '../components/NextDue'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyRow, Table, Td, Th } from '../components/Table'
 import { Button, Card, ErrorMessage, Field, Input, Select } from '../components/ui'
@@ -57,11 +59,13 @@ export function VehicleMaintenancePage() {
             <Th>Mantenimiento</Th>
             <Th>Cada</Th>
             <Th>Último</Th>
+            <Th>Próximo</Th>
+            <Th>Estado</Th>
             <Th />
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
-          {plans.data?.length === 0 && <EmptyRow colSpan={4}>Este vehículo no tiene planes.</EmptyRow>}
+          {plans.data?.length === 0 && <EmptyRow colSpan={6}>Este vehículo no tiene planes.</EmptyRow>}
           {plans.data?.map((plan) => (
             <tr key={plan.id}>
               <Td className="font-medium">{plan.kind_label}</Td>
@@ -69,6 +73,10 @@ export function VehicleMaintenancePage() {
               <Td>
                 {plan.last_done_on} · {formatKm(plan.last_done_km)}
               </Td>
+              <Td>
+                <NextDue plan={plan} />
+              </Td>
+              <Td>{plan.status && <MaintenanceStatusBadge status={plan.status} />}</Td>
               <Td className="text-right">
                 <button
                   className="text-sm text-red-600 hover:underline"

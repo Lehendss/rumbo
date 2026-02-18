@@ -4,6 +4,7 @@ import { useAuth } from '../auth/context'
 const navItems = [
   { to: '/', label: 'Inicio', end: true },
   { to: '/vehiculos', label: 'Vehículos' },
+  { to: '/mantenimiento', label: 'Mantenimiento' },
 ]
 
 export function Layout() {
