@@ -15,7 +15,7 @@ import app.models  # noqa: F401
 from app.auth import hash_password
 from app.clock import local_today
 from app.db import Base, SessionLocal
-from app.maintenance import DEFAULT_PLANS
+from app.maintenance import DEFAULT_PLANS, add_months
 from app.models import MaintenancePlan, User, Vehicle
 
 DEMO_PASSWORD = "rumbo2026"
@@ -119,7 +119,7 @@ def seed_maintenance_plans(
     """Planes por defecto para cada vehículo, con la última vez repartida en el pasado.
 
     Alrededor del 10 % queda vencido: el último servicio se hizo hace un poco más
-    que el intervalo.
+    que el intervalo. Un par de planes vencen justo hoy.
     """
     plans = []
     for vehicle in vehicles:
@@ -142,6 +142,14 @@ def seed_maintenance_plans(
                     last_done_km=vehicle.odometer_km - int(round(km_elapsed, -1)),
                 )
             )
+
+    by_date = next(p for p in plans if p.interval_months)
+    by_date.last_done_on = add_months(today, -by_date.interval_months)
+    by_km = next(p for p in plans if not p.interval_months)
+    by_km.last_done_km = next(v for v in vehicles if v.id == by_km.vehicle_id).odometer_km - (
+        by_km.interval_km
+    )
+
     db.add_all(plans)
     return plans
 
