@@ -32,4 +32,18 @@ export type MaintenancePlan = {
   interval_months: number | null
   last_done_on: string
   last_done_km: number
+  next_due_on?: string | null
+  next_due_km?: number | null
+  days_left?: number | null
+  km_left?: number | null
+  status?: MaintenanceStatus
+}
+
+export type MaintenanceStatus = 'ok' | 'due_soon' | 'overdue'
+
+export type FleetPlan = MaintenancePlan & {
+  plate: string
+  make: string
+  model: string
+  odometer_km: number
 }

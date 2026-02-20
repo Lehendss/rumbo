@@ -5,6 +5,7 @@ Mantenimiento de la flota.
 Cada vehiculo tiene uno o varios planes de mantenimiento ("cambio de aceite cada
 10000 km o 6 meses"). Este modulo habla directo con SQLite.
 """
+import calendar
 import datetime
 import logging
 import sqlite3
@@ -65,6 +66,15 @@ DEFAULT_PLANS = {
 
 PLAN_FIELDS = ["kind", "interval_km", "interval_months", "last_done_on", "last_done_km"]
 
+# Un plan esta "por vencer" si le faltan estos dias o estos km.
+DUE_SOON_DAYS = 15
+DUE_SOON_KM = 1000
+
+STATUS_OK = "ok"
+STATUS_DUE_SOON = "due_soon"
+STATUS_OVERDUE = "overdue"
+STATUS_ORDER = {STATUS_OVERDUE: 0, STATUS_DUE_SOON: 1, STATUS_OK: 2}
+
 
 def get_connection():
     conn = sqlite3.connect(str(settings.database_path))
@@ -123,6 +133,19 @@ class MaintenanceRepository(object):
         cur.close()
         return plan_id
 
+    def all_plans(self, q=None):
+        """Planes de toda la flota (sin los vehiculos dados de baja)."""
+        sql = ("SELECT p.*, v.plate, v.make, v.model, v.odometer_km "
+               "FROM maintenance_plans p JOIN vehicles v ON v.id = p.vehicle_id "
+               "WHERE v.status != 'retired'")
+        if q:
+            sql = sql + " AND v.plate LIKE '%%%s%%'" % q.upper()
+        cur = self.conn.cursor()
+        cur.execute(sql)
+        rows = cur.fetchall()
+        cur.close()
+        return rows
+
     def update_plan(self, plan_id, fields):
         keys = [k for k in PLAN_FIELDS if k in fields]
         if len(keys) == 0:
@@ -141,6 +164,68 @@ class MaintenanceRepository(object):
         cur.execute("DELETE FROM maintenance_plans WHERE id = ?", (plan_id,))
         self.conn.commit()
         cur.close()
+
+
+def add_months(d, months):
+    month = d.month - 1 + months
+    year = d.year + month // 12
+    month = month % 12 + 1
+    day = min(d.day, calendar.monthrange(year, month)[1])
+    return datetime.date(year, month, day)
+
+
+def compute_status(plan, current_km, today=None):
+    """Proximo vencimiento de un plan: por fecha, por km o por lo que ocurra primero."""
+    if today == None:
+        today = datetime.date.today()
+    result = {
+        "next_due_on": None,
+        "next_due_km": None,
+        "days_left": None,
+        "km_left": None,
+        "status": STATUS_OK,
+    }
+    overdue = False
+    due_soon = False
+
+    if plan["interval_months"]:
+        last_done_on = plan["last_done_on"]
+        if not isinstance(last_done_on, datetime.date):
+            last_done_on = parse_date(last_done_on)
+        next_due_on = add_months(last_done_on, plan["interval_months"])
+        days_left = (next_due_on - today).days
+        result["next_due_on"] = next_due_on.isoformat()
+        result["days_left"] = days_left
+        if days_left < 0:
+            overdue = True
+        elif days_left <= DUE_SOON_DAYS:
+            due_soon = True
+
+    if plan["interval_km"]:
+        next_due_km = plan["last_done_km"] + plan["interval_km"]
+        km_left = next_due_km - current_km
+        result["next_due_km"] = next_due_km
+        result["km_left"] = km_left
+        if km_left < 0:
+            overdue = True
+        elif km_left <= DUE_SOON_KM:
+            due_soon = True
+
+    if overdue:
+        result["status"] = STATUS_OVERDUE
+    elif due_soon:
+        result["status"] = STATUS_DUE_SOON
+    return result
+
+
+def urgency(plan):
+    days = plan["days_left"]
+    if days == None:
+        days = 99999
+    km = plan["km_left"]
+    if km == None:
+        km = 9999999
+    return (STATUS_ORDER[plan["status"]], days, km)
 
 
 def plan_to_dict(row, extra={}):
@@ -214,7 +299,27 @@ async def vehicle_plans(vehicle_id: int, user=Depends(current_user)):
         vehicle = repo.get_vehicle(vehicle_id)
         if vehicle == None:
             raise HTTPException(status_code=404, detail="Vehículo no encontrado")
-        return [plan_to_dict(p) for p in repo.plans_for_vehicle(vehicle_id)]
+        plans = []
+        for p in repo.plans_for_vehicle(vehicle_id):
+            plans.append(plan_to_dict(p, compute_status(p, vehicle["odometer_km"])))
+        return plans
+    finally:
+        repo.close()
+
+
+@router.get("/plans")
+async def fleet_plans(q: str = None, status: str = None, user=Depends(current_user)):
+    """Mantenimientos de toda la flota, del mas urgente al menos urgente."""
+    repo = MaintenanceRepository()
+    try:
+        plans = []
+        for p in repo.all_plans(q):
+            plan = plan_to_dict(p, compute_status(p, p["odometer_km"]))
+            if status and plan["status"] != status:
+                continue
+            plans.append(plan)
+        plans.sort(key=urgency)
+        return plans
     finally:
         repo.close()
 
