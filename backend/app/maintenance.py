@@ -165,6 +165,45 @@ class MaintenanceRepository(object):
         self.conn.commit()
         cur.close()
 
+    def records_for_vehicle(self, vehicle_id):
+        cur = self.conn.cursor()
+        cur.execute(
+            "SELECT * FROM maintenance_records WHERE vehicle_id = ? "
+            "ORDER BY performed_on DESC, id DESC", (vehicle_id,))
+        rows = cur.fetchall()
+        cur.close()
+        return rows
+
+    def get_record(self, record_id):
+        cur = self.conn.cursor()
+        cur.execute("SELECT * FROM maintenance_records WHERE id = ?", (record_id,))
+        row = cur.fetchone()
+        cur.close()
+        return row
+
+    def insert_record(self, plan, performed_on, odometer_km, shop, cost_usd, notes):
+        """Guarda el registro, reinicia el plan y, si hace falta, sube el km del vehiculo."""
+        cur = self.conn.cursor()
+        cur.execute(
+            "INSERT INTO maintenance_records (plan_id, vehicle_id, kind, performed_on, "
+            "odometer_km, shop, cost_usd, notes, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (plan["id"], plan["vehicle_id"], plan["kind"], performed_on, odometer_km, shop,
+             cost_usd, notes, datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S.%f")),
+        )
+        record_id = cur.lastrowid
+        # un registro atrasado (de antes del ultimo servicio) no reinicia el plan
+        cur.execute(
+            "UPDATE maintenance_plans SET last_done_on = ?, last_done_km = ? "
+            "WHERE id = ? AND last_done_on <= ?",
+            (performed_on, odometer_km, plan["id"], performed_on))
+        cur.execute(
+            "UPDATE vehicles SET odometer_km = ? WHERE id = ? AND odometer_km < ?",
+            (odometer_km, plan["vehicle_id"], odometer_km))
+        self.conn.commit()
+        cur.close()
+        return record_id
+
 
 def add_months(d, months):
     month = d.month - 1 + months
@@ -226,6 +265,13 @@ def urgency(plan):
     if km == None:
         km = 9999999
     return (STATUS_ORDER[plan["status"]], days, km)
+
+
+def record_to_dict(row):
+    d = dict(row)
+    d["kind_label"] = KINDS.get(row["kind"], row["kind"])
+    d["cost_usd"] = "%.2f" % float(row["cost_usd"])
+    return d
 
 
 def plan_to_dict(row, extra={}):
@@ -386,3 +432,53 @@ async def delete_plan(plan_id: int, user=Depends(current_user)):
         repo.delete_plan(plan_id)
     finally:
         repo.close()
+
+
+def register_record(plan_id, performed_on, odometer_km, shop, cost_usd, notes="", conn=None):
+    """Registra un mantenimiento realizado. Devuelve el registro como diccionario."""
+    repo = MaintenanceRepository(conn)
+    try:
+        plan = repo.get_plan(plan_id)
+        if plan == None:
+            raise HTTPException(status_code=404, detail="Plan no encontrado")
+        if not isinstance(performed_on, datetime.date):
+            performed_on = parse_date(performed_on)
+        if performed_on == None:
+            raise HTTPException(status_code=422, detail="Falta la fecha del mantenimiento")
+        if performed_on > datetime.date.today():
+            raise HTTPException(status_code=422, detail="La fecha no puede ser futura")
+        try:
+            odometer_km = int(odometer_km)
+            cost_usd = round(float(cost_usd), 2)
+        except:
+            raise HTTPException(status_code=422, detail="Kilometraje o costo inválido")
+        if odometer_km < 0 or cost_usd < 0:
+            raise HTTPException(status_code=422, detail="Kilometraje o costo inválido")
+        if shop == None or shop.strip() == "":
+            raise HTTPException(status_code=422, detail="Indique el taller")
+        record_id = repo.insert_record(plan, performed_on.isoformat(), odometer_km,
+                                       shop.strip(), cost_usd, (notes or "").strip())
+        log.info("Mantenimiento %s registrado (plan %s)" % (record_id, plan_id))
+        return record_to_dict(repo.get_record(record_id))
+    finally:
+        if conn == None:
+            repo.close()
+
+
+@router.get("/vehicles/{vehicle_id}/records")
+async def vehicle_records(vehicle_id: int, user=Depends(current_user)):
+    repo = MaintenanceRepository()
+    try:
+        if repo.get_vehicle(vehicle_id) == None:
+            raise HTTPException(status_code=404, detail="Vehículo no encontrado")
+        return [record_to_dict(r) for r in repo.records_for_vehicle(vehicle_id)]
+    finally:
+        repo.close()
+
+
+@router.post("/records", status_code=201)
+async def create_record(request: Request, user=Depends(current_user)):
+    data = await request.json()
+    return register_record(data.get("plan_id"), data.get("performed_on"),
+                           data.get("odometer_km"), data.get("shop"), data.get("cost_usd"),
+                           data.get("notes"))
