@@ -47,3 +47,16 @@ export type FleetPlan = MaintenancePlan & {
   model: string
   odometer_km: number
 }
+
+export type MaintenanceRecord = {
+  id: number
+  plan_id: number | null
+  vehicle_id: number
+  kind: MaintenanceKind
+  kind_label: string
+  performed_on: string
+  odometer_km: number
+  shop: string
+  cost_usd: string
+  notes: string
+}

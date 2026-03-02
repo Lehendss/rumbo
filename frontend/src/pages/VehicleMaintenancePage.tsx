@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from '../api/client'
-import type { MaintenanceKind, MaintenancePlan, Vehicle } from '../api/types'
+import type { MaintenanceKind, MaintenancePlan, MaintenanceRecord, Vehicle } from '../api/types'
 import { MaintenanceStatusBadge } from '../components/MaintenanceStatusBadge'
 import { NextDue } from '../components/NextDue'
 import { PageHeader } from '../components/PageHeader'
@@ -16,6 +16,7 @@ export function VehicleMaintenancePage() {
   const vehicleId = Number(useParams().id)
   const queryClient = useQueryClient()
   const plansKey = ['maintenance', 'plans', vehicleId]
+  const [recording, setRecording] = useState<MaintenancePlan | null>(null)
 
   const vehicle = useQuery({
     queryKey: ['vehicles', vehicleId],
@@ -77,7 +78,10 @@ export function VehicleMaintenancePage() {
                 <NextDue plan={plan} />
               </Td>
               <Td>{plan.status && <MaintenanceStatusBadge status={plan.status} />}</Td>
-              <Td className="text-right">
+              <Td className="space-x-3 text-right">
+                <button className="text-sm text-teal-700 hover:underline" onClick={() => setRecording(plan)}>
+                  Registrar
+                </button>
                 <button
                   className="text-sm text-red-600 hover:underline"
                   onClick={() => {
@@ -91,6 +95,10 @@ export function VehicleMaintenancePage() {
           ))}
         </tbody>
       </Table>
+      {vehicle.data && recording && (
+        <RecordForm key={recording.id} vehicle={vehicle.data} plan={recording} onDone={() => setRecording(null)} />
+      )}
+      <RecordHistory vehicleId={vehicleId} />
       {vehicle.data && <NewPlanForm vehicle={vehicle.data} />}
     </div>
   )
@@ -179,5 +187,112 @@ function NewPlanForm({ vehicle }: { vehicle: Vehicle }) {
         </div>
       </form>
     </Card>
+  )
+}
+
+function RecordForm({ vehicle, plan, onDone }: { vehicle: Vehicle; plan: MaintenancePlan; onDone: () => void }) {
+  const queryClient = useQueryClient()
+  const [performedOn, setPerformedOn] = useState('')
+  const [odometerKm, setOdometerKm] = useState(String(vehicle.odometer_km))
+  const [shop, setShop] = useState('')
+  const [cost, setCost] = useState('')
+  const [notes, setNotes] = useState('')
+
+  const save = useMutation({
+    mutationFn: () =>
+      api('/maintenance/records', {
+        method: 'POST',
+        body: {
+          plan_id: plan.id,
+          performed_on: performedOn,
+          odometer_km: odometerKm,
+          shop,
+          cost_usd: cost,
+          notes,
+        },
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['maintenance'] })
+      queryClient.invalidateQueries({ queryKey: ['vehicles', vehicle.id] })
+      onDone()
+    },
+  })
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    save.mutate()
+  }
+
+  return (
+    <Card className="border-teal-200 p-6">
+      <h2 className="mb-4 text-lg font-semibold">Registrar mantenimiento: {plan.kind_label}</h2>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <ErrorMessage error={save.error} />
+        <div className="grid grid-cols-4 gap-4">
+          <Field label="Fecha">
+            <Input type="date" required value={performedOn} onChange={(e) => setPerformedOn(e.target.value)} />
+          </Field>
+          <Field label="Kilometraje">
+            <Input type="number" min={0} required value={odometerKm} onChange={(e) => setOdometerKm(e.target.value)} />
+          </Field>
+          <Field label="Taller">
+            <Input required value={shop} onChange={(e) => setShop(e.target.value)} />
+          </Field>
+          <Field label="Costo (USD)">
+            <Input type="number" min={0} step="0.01" required value={cost} onChange={(e) => setCost(e.target.value)} />
+          </Field>
+        </div>
+        <Field label="Observaciones">
+          <Input value={notes} onChange={(e) => setNotes(e.target.value)} />
+        </Field>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={onDone}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={save.isPending}>
+            Registrar
+          </Button>
+        </div>
+      </form>
+    </Card>
+  )
+}
+
+function RecordHistory({ vehicleId }: { vehicleId: number }) {
+  const records = useQuery({
+    queryKey: ['maintenance', 'records', vehicleId],
+    queryFn: () => api<MaintenanceRecord[]>(`/maintenance/vehicles/${vehicleId}/records`),
+  })
+
+  return (
+    <div>
+      <h2 className="mb-3 text-lg font-semibold">Historial</h2>
+      <ErrorMessage error={records.error} />
+      <Table>
+        <thead>
+          <tr>
+            <Th>Fecha</Th>
+            <Th>Mantenimiento</Th>
+            <Th className="text-right">Kilometraje</Th>
+            <Th>Taller</Th>
+            <Th className="text-right">Costo</Th>
+            <Th>Observaciones</Th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {records.data?.length === 0 && <EmptyRow colSpan={6}>Sin mantenimientos registrados.</EmptyRow>}
+          {records.data?.map((record) => (
+            <tr key={record.id}>
+              <Td>{record.performed_on}</Td>
+              <Td>{record.kind_label}</Td>
+              <Td className="text-right tabular-nums">{formatKm(record.odometer_km)}</Td>
+              <Td>{record.shop}</Td>
+              <Td className="text-right tabular-nums">$ {record.cost_usd}</Td>
+              <Td className="whitespace-normal text-slate-500">{record.notes}</Td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </div>
   )
 }
