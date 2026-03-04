@@ -8,7 +8,7 @@ import { NextDue } from '../components/NextDue'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyRow, Table, Td, Th } from '../components/Table'
 import { Button, Card, ErrorMessage, Field, Input, Select } from '../components/ui'
-import { formatKm } from '../lib/format'
+import { formatDate, formatKm, formatMoney } from '../lib/format'
 
 type Kind = { value: MaintenanceKind; label: string }
 
@@ -72,7 +72,7 @@ export function VehicleMaintenancePage() {
               <Td className="font-medium">{plan.kind_label}</Td>
               <Td>{describeInterval(plan)}</Td>
               <Td>
-                {plan.last_done_on} · {formatKm(plan.last_done_km)}
+                {formatDate(plan.last_done_on)} · {formatKm(plan.last_done_km)}
               </Td>
               <Td>
                 <NextDue plan={plan} />
@@ -283,11 +283,11 @@ function RecordHistory({ vehicleId }: { vehicleId: number }) {
           {records.data?.length === 0 && <EmptyRow colSpan={6}>Sin mantenimientos registrados.</EmptyRow>}
           {records.data?.map((record) => (
             <tr key={record.id}>
-              <Td>{record.performed_on}</Td>
+              <Td>{formatDate(record.performed_on)}</Td>
               <Td>{record.kind_label}</Td>
               <Td className="text-right tabular-nums">{formatKm(record.odometer_km)}</Td>
               <Td>{record.shop}</Td>
-              <Td className="text-right tabular-nums">$ {record.cost_usd}</Td>
+              <Td className="text-right tabular-nums">{formatMoney(record.cost_usd)}</Td>
               <Td className="whitespace-normal text-slate-500">{record.notes}</Td>
             </tr>
           ))}
