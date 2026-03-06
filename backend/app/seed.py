@@ -8,6 +8,7 @@ el tablero siempre tiene algo que mostrar.
 
 import random
 from datetime import date, timedelta
+from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
@@ -16,7 +17,7 @@ from app.auth import hash_password
 from app.clock import local_today
 from app.db import Base, SessionLocal
 from app.maintenance import DEFAULT_PLANS, add_months
-from app.models import MaintenancePlan, User, Vehicle
+from app.models import MaintenancePlan, MaintenanceRecord, User, Vehicle
 
 DEMO_PASSWORD = "rumbo2026"
 
@@ -46,6 +47,27 @@ KM_PER_YEAR = {
     "van": (25_000, 40_000),
     "pickup": (18_000, 30_000),
 }
+
+# Talleres externos (nombres inventados) y el taller propio.
+SHOPS = {
+    "oil": ["Taller interno", "Lubricadora La Merced", "Lubricadora Ricaurte"],
+    "brakes": ["Taller interno", "Frenos y Embragues del Sur"],
+    "clutch": ["Frenos y Embragues del Sur", "Taller interno"],
+    "tires": ["Llantas Totoracocha", "Tecnillanta Guayaquil"],
+    "alignment": ["Llantas Totoracocha", "Tecnillanta Guayaquil", "Alineación Rápida Austro"],
+    "general": ["Taller interno", "Concesionario de la marca"],
+}
+
+# Costo en USD por tipo de mantenimiento (mínimo, máximo) para un camión liviano.
+COSTS = {
+    "oil": (70, 140),
+    "brakes": (150, 420),
+    "clutch": (380, 950),
+    "tires": (900, 2600),
+    "alignment": (35, 70),
+    "general": (160, 450),
+}
+COST_FACTOR = {"heavy_truck": 1.8, "light_truck": 1.0, "van": 0.8, "pickup": 0.6}
 
 # Primera letra de la placa: A Azuay, U Cañar (Cuenca); G Guayas, O El Oro (Guayaquil).
 PLATE_PROVINCES = {"Cuenca": "AAAU", "Guayaquil": "GGGO"}
@@ -113,6 +135,17 @@ def seed_vehicles(db: Session, rng: random.Random, today: date) -> list[Vehicle]
     return vehicles
 
 
+def km_per_day(vehicle: Vehicle, today: date) -> float:
+    days_in_use = max((today - date(vehicle.year, 1, 1)).days, 180)
+    return vehicle.odometer_km / days_in_use
+
+
+def km_on(vehicle: Vehicle, day: date, today: date) -> int:
+    """Kilometraje aproximado que tenía el vehículo en una fecha pasada."""
+    km = vehicle.odometer_km - (today - day).days * km_per_day(vehicle, today)
+    return max(int(round(km, -1)), 0)
+
+
 def seed_maintenance_plans(
     db: Session, rng: random.Random, today: date, vehicles: list[Vehicle]
 ) -> list[MaintenancePlan]:
@@ -125,13 +158,14 @@ def seed_maintenance_plans(
     for vehicle in vehicles:
         if vehicle.status == "retired":
             continue
+        rate = km_per_day(vehicle, today)
         for kind, interval_km, interval_months in DEFAULT_PLANS[vehicle.type]:
-            elapsed = rng.uniform(0.05, 1.12)
+            # Días hasta el vencimiento: manda lo que ocurra primero, fecha o km.
+            days_to_due = interval_km / rate
             if interval_months:
-                last_done_on = today - timedelta(days=int(interval_months * 30.4 * elapsed))
-            else:
-                last_done_on = today - timedelta(days=rng.randint(30, 400))
-            km_elapsed = interval_km * (elapsed if interval_months else rng.uniform(0.05, 1.05))
+                days_to_due = min(days_to_due, interval_months * 30.4)
+            days_ago = int(days_to_due * rng.uniform(0.05, 1.12))
+            last_done_on = today - timedelta(days=days_ago)
             plans.append(
                 MaintenancePlan(
                     vehicle_id=vehicle.id,
@@ -139,19 +173,73 @@ def seed_maintenance_plans(
                     interval_km=interval_km,
                     interval_months=interval_months,
                     last_done_on=last_done_on,
-                    last_done_km=vehicle.odometer_km - int(round(km_elapsed, -1)),
+                    last_done_km=km_on(vehicle, last_done_on, today),
                 )
             )
 
-    by_date = next(p for p in plans if p.interval_months)
-    by_date.last_done_on = add_months(today, -by_date.interval_months)
-    by_km = next(p for p in plans if not p.interval_months)
-    by_km.last_done_km = next(v for v in vehicles if v.id == by_km.vehicle_id).odometer_km - (
-        by_km.interval_km
+    vehicles_by_id = {v.id: v for v in vehicles}
+
+    def rate_of(plan: MaintenancePlan) -> float:
+        return km_per_day(vehicles_by_id[plan.vehicle_id], today)
+
+    # Uno que vence hoy por fecha (donde la fecha llega antes que los km)...
+    by_date = next(
+        p
+        for p in plans
+        if p.interval_months and p.interval_months * 30.4 < p.interval_km / rate_of(p)
     )
+    by_date.last_done_on = add_months(today, -by_date.interval_months)
+    by_date.last_done_km = km_on(vehicles_by_id[by_date.vehicle_id], by_date.last_done_on, today)
+    # ...y otro que vence justo en el kilometraje actual.
+    by_km = next(p for p in plans if not p.interval_months)
+    by_km.last_done_km = vehicles_by_id[by_km.vehicle_id].odometer_km - by_km.interval_km
+    by_km.last_done_on = today - timedelta(days=int(by_km.interval_km / rate_of(by_km)))
 
     db.add_all(plans)
     return plans
+
+
+def seed_maintenance_records(
+    db: Session,
+    rng: random.Random,
+    today: date,
+    plans: list[MaintenancePlan],
+    vehicles: list[Vehicle],
+) -> None:
+    """Historial: el último registro coincide con el plan y hay uno a tres anteriores."""
+    vehicles_by_id = {v.id: v for v in vehicles}
+    records = []
+    for plan in plans:
+        vehicle = vehicles_by_id[plan.vehicle_id]
+        performed_on, odometer_km = plan.last_done_on, plan.last_done_km
+        for _ in range(rng.randint(2, 4)):
+            if performed_on < date(vehicle.year, 1, 1):
+                break
+            low, high = COSTS[plan.kind]
+            cost = rng.uniform(low, high) * COST_FACTOR[vehicle.type]
+            shop = rng.choice(SHOPS[plan.kind])
+            if shop == "Tecnillanta Guayaquil" and vehicle.base == "Cuenca":
+                shop = "Llantas Totoracocha"
+            records.append(
+                MaintenanceRecord(
+                    plan_id=plan.id,
+                    vehicle_id=vehicle.id,
+                    kind=plan.kind,
+                    performed_on=performed_on,
+                    odometer_km=odometer_km,
+                    shop=shop,
+                    cost_usd=Decimal(f"{cost:.2f}"),
+                    notes="",
+                )
+            )
+            if plan.interval_months:
+                performed_on = add_months(performed_on, -plan.interval_months)
+            else:
+                days = int(plan.interval_km / km_per_day(vehicle, today))
+                performed_on -= timedelta(days=days)
+            performed_on -= timedelta(days=rng.randint(0, 20))
+            odometer_km = km_on(vehicle, performed_on, today)
+    db.add_all(records)
 
 
 def main() -> None:
@@ -162,7 +250,9 @@ def main() -> None:
         seed_users(db)
         vehicles = seed_vehicles(db, rng, today)
         db.flush()
-        seed_maintenance_plans(db, rng, today, vehicles)
+        plans = seed_maintenance_plans(db, rng, today, vehicles)
+        db.flush()
+        seed_maintenance_records(db, rng, today, plans, vehicles)
         db.commit()
     print(f"Datos de prueba cargados. Contraseña de los usuarios demo: {DEMO_PASSWORD}")
 
