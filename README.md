@@ -18,14 +18,32 @@ make setup   # instala dependencias
 make dev     # levanta API y frontend
 ```
 
-Abre <http://rumbo.localhost:5173>. Si clonaste el repo en otra carpeta, el host
-es `<carpeta>.localhost`.
+Abre <http://rumbo.localhost:5173> e ingresa con uno de los usuarios demo; la
+contraseña de todos es `rumbo2026`:
+
+| Usuario | Correo |
+|---|---|
+| Gabriela Peña | `admin@rumbo.ec` |
+| Jorge Calle | `flota@rumbo.ec` |
+| Luis Quezada | `taller@rumbo.ec` |
+
+`make seed` vuelve a cargar los datos de prueba desde cero.
+
+Si clonaste el repo en otra carpeta, el host es `<carpeta>.localhost`.
 
 Sin `make` (por ejemplo, en Windows):
 
 ```sh
-cd backend && uv sync && uv run uvicorn app.main:app --reload --port 8000
-cd frontend && npm install && npm run dev
+cd backend
+uv sync
+uv run alembic upgrade head
+uv run python -m app.seed
+uv run uvicorn app.main:app --reload --port 8000
+
+# en otra terminal
+cd frontend
+npm install
+npm run dev
 ```
 
 ## Tests
