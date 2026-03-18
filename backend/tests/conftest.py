@@ -7,16 +7,21 @@ _tmpdir = tempfile.mkdtemp(prefix="rumbo-tests-")
 os.environ["RUMBO_DATABASE_PATH"] = str(Path(_tmpdir) / "test.db")
 
 import pytest  # noqa: E402
+from argon2 import PasswordHasher  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 import app.models  # noqa: E402, F401
+from app import auth as auth_module  # noqa: E402
 from app.auth import hash_password  # noqa: E402
 from app.db import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import User  # noqa: E402
 
 PASSWORD = "secreto123"
+
+# Argon2 con parámetros de producción tarda ~0,5 s por hash: en los tests no hace falta.
+auth_module._hasher = PasswordHasher(time_cost=1, memory_cost=1024, parallelism=1)
 
 
 @pytest.fixture(autouse=True)
