@@ -213,7 +213,8 @@ function RecordForm({ vehicle, plan, onDone }: { vehicle: Vehicle; plan: Mainten
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['maintenance'] })
-      queryClient.invalidateQueries({ queryKey: ['vehicles', vehicle.id] })
+      // El registro puede subir el kilometraje: refrescar también el listado de vehículos.
+      queryClient.invalidateQueries({ queryKey: ['vehicles'] })
       onDone()
     },
   })
