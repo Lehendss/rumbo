@@ -31,7 +31,7 @@ export function Layout() {
               end={item.end}
               className={({ isActive }) =>
                 `block rounded-md px-3 py-2 text-sm ${
-                  isActive ? 'bg-teal-50 font-medium text-teal-800' : 'text-slate-600 hover:bg-slate-50'
+                  isActive ? 'bg-indigo-50 font-medium text-indigo-800' : 'text-slate-600 hover:bg-slate-50'
                 }`
               }
             >
