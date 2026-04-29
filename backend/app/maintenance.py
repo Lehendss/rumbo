@@ -12,7 +12,7 @@ import sqlite3
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from app.auth import current_user
+from app.auth import current_user, require_role
 from app.config import settings
 
 log = logging.getLogger(__name__)
@@ -371,7 +371,8 @@ async def fleet_plans(q: str = None, status: str = None, user=Depends(current_us
 
 
 @router.post("/vehicles/{vehicle_id}/plans", status_code=201)
-async def create_plan(vehicle_id: int, request: Request, user=Depends(current_user)):
+async def create_plan(vehicle_id: int, request: Request,
+                      user=Depends(require_role("admin", "fleet_manager"))):
     data = await request.json()
     repo = MaintenanceRepository()
     try:
@@ -389,7 +390,8 @@ async def create_plan(vehicle_id: int, request: Request, user=Depends(current_us
 
 
 @router.post("/vehicles/{vehicle_id}/plans/defaults", status_code=201)
-async def create_default_plans(vehicle_id: int, user=Depends(current_user)):
+async def create_default_plans(vehicle_id: int,
+                               user=Depends(require_role("admin", "fleet_manager"))):
     """Crea los planes por defecto del tipo de vehiculo. No duplica los que ya tiene."""
     repo = MaintenanceRepository()
     try:
@@ -409,7 +411,8 @@ async def create_default_plans(vehicle_id: int, user=Depends(current_user)):
 
 
 @router.put("/plans/{plan_id}")
-async def update_plan(plan_id: int, request: Request, user=Depends(current_user)):
+async def update_plan(plan_id: int, request: Request,
+                      user=Depends(require_role("admin", "fleet_manager"))):
     data = await request.json()
     repo = MaintenanceRepository()
     try:
@@ -424,7 +427,8 @@ async def update_plan(plan_id: int, request: Request, user=Depends(current_user)
 
 
 @router.delete("/plans/{plan_id}", status_code=204)
-async def delete_plan(plan_id: int, user=Depends(current_user)):
+async def delete_plan(plan_id: int,
+                      user=Depends(require_role("admin", "fleet_manager"))):
     repo = MaintenanceRepository()
     try:
         if repo.get_plan(plan_id) == None:

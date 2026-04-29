@@ -81,9 +81,33 @@ def reset(db: Session) -> None:
 def seed_users(db: Session) -> list[User]:
     password_hash = hash_password(DEMO_PASSWORD)
     users = [
-        User(name="Gabriela Peña", email="admin@rumbo.ec", password_hash=password_hash),
-        User(name="Jorge Calle", email="flota@rumbo.ec", password_hash=password_hash),
-        User(name="Luis Quezada", email="taller@rumbo.ec", password_hash=password_hash),
+        User(
+            name="Gabriela Peña", email="admin@rumbo.ec", role="admin", password_hash=password_hash
+        ),
+        User(
+            name="Jorge Calle",
+            email="flota@rumbo.ec",
+            role="fleet_manager",
+            password_hash=password_hash,
+        ),
+        User(
+            name="Luis Quezada",
+            email="taller@rumbo.ec",
+            role="mechanic",
+            password_hash=password_hash,
+        ),
+        User(
+            name="Byron Guamán",
+            email="byron.guaman@rumbo.ec",
+            role="mechanic",
+            password_hash=password_hash,
+        ),
+        User(
+            name="Santiago Ochoa",
+            email="santiago.ochoa@rumbo.ec",
+            role="mechanic",
+            password_hash=password_hash,
+        ),
     ]
     db.add_all(users)
     return users

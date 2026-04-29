@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import CurrentUser
+from app.auth import CurrentUser, FleetManager
 from app.db import get_db
 from app.models import Vehicle
 from app.schemas.vehicle import VehicleCreate, VehicleOut, VehicleUpdate
@@ -30,7 +30,7 @@ def list_vehicles(db: Db, user: CurrentUser, include_retired: bool = False) -> l
 
 
 @router.post("", response_model=VehicleOut, status_code=status.HTTP_201_CREATED)
-def create_vehicle(data: VehicleCreate, db: Db, user: CurrentUser) -> Vehicle:
+def create_vehicle(data: VehicleCreate, db: Db, user: FleetManager) -> Vehicle:
     if db.scalar(select(Vehicle).where(Vehicle.plate == data.plate)):
         raise HTTPException(
             status.HTTP_409_CONFLICT, f"Ya existe un vehículo con la placa {data.plate}"
