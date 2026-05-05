@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { api } from '../api/client'
+import { useCanManageFleet } from '../auth/context'
 import type { Vehicle } from '../api/types'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyRow, Table, Td, Th } from '../components/Table'
@@ -10,6 +11,7 @@ import { formatKm } from '../lib/format'
 import { vehicleTypeLabels } from '../lib/labels'
 
 export function VehiclesPage() {
+  const canManage = useCanManageFleet()
   const vehicles = useQuery({
     queryKey: ['vehicles'],
     queryFn: () => api<Vehicle[]>('/vehicles'),
@@ -20,12 +22,14 @@ export function VehiclesPage() {
       <PageHeader
         title="Vehículos"
         actions={
-          <Link
-            to="/vehiculos/nuevo"
-            className="rounded-md bg-teal-700 px-3 py-2 text-sm font-medium text-white hover:bg-teal-800"
-          >
-            Nuevo vehículo
-          </Link>
+          canManage && (
+            <Link
+              to="/vehiculos/nuevo"
+              className="rounded-md bg-teal-700 px-3 py-2 text-sm font-medium text-white hover:bg-teal-800"
+            >
+              Nuevo vehículo
+            </Link>
+          )
         }
       />
       <ErrorMessage error={vehicles.error} />
@@ -48,9 +52,13 @@ export function VehiclesPage() {
           {vehicles.data?.map((vehicle) => (
             <tr key={vehicle.id} className="hover:bg-slate-50">
               <Td>
-                <Link to={`/vehiculos/${vehicle.id}/editar`} className="font-mono font-medium text-teal-700 hover:underline">
-                  {vehicle.plate}
-                </Link>
+                {canManage ? (
+                  <Link to={`/vehiculos/${vehicle.id}/editar`} className="font-mono font-medium text-teal-700 hover:underline">
+                    {vehicle.plate}
+                  </Link>
+                ) : (
+                  <span className="font-mono font-medium">{vehicle.plate}</span>
+                )}
               </Td>
               <Td>
                 {vehicle.make} {vehicle.model}

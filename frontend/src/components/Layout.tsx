@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { useAuth } from '../auth/context'
+import { roleLabels } from '../lib/labels'
 
 const navItems = [
   { to: '/', label: 'Inicio', end: true },
@@ -42,7 +43,10 @@ export function Layout() {
       </aside>
       <div className="flex-1">
         <header className="flex items-center justify-end gap-4 border-b border-slate-200 bg-white px-6 py-3 text-sm">
-          <span className="text-slate-600">{user?.name}</span>
+          <span className="text-slate-600">
+            {user?.name}
+            {user && <span className="ml-2 text-xs text-slate-400">{roleLabels[user.role]}</span>}
+          </span>
           <button onClick={handleLogout} className="text-slate-500 hover:text-slate-800">
             Cerrar sesión
           </button>

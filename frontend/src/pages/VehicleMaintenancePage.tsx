@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from '../api/client'
+import { useCanManageFleet } from '../auth/context'
 import type { MaintenanceKind, MaintenancePlan, MaintenanceRecord, Vehicle } from '../api/types'
 import { MaintenanceStatusBadge } from '../components/MaintenanceStatusBadge'
 import { NextDue } from '../components/NextDue'
@@ -14,6 +15,7 @@ type Kind = { value: MaintenanceKind; label: string }
 
 export function VehicleMaintenancePage() {
   const vehicleId = Number(useParams().id)
+  const canManage = useCanManageFleet()
   const queryClient = useQueryClient()
   const plansKey = ['maintenance', 'plans', vehicleId]
   const [recording, setRecording] = useState<MaintenancePlan | null>(null)
@@ -48,9 +50,11 @@ export function VehicleMaintenancePage() {
           </>
         }
         actions={
-          <Button variant="secondary" onClick={() => applyDefaults.mutate()} disabled={applyDefaults.isPending}>
-            Aplicar planes por defecto
-          </Button>
+          canManage && (
+            <Button variant="secondary" onClick={() => applyDefaults.mutate()} disabled={applyDefaults.isPending}>
+              Aplicar planes por defecto
+            </Button>
+          )
         }
       />
       <ErrorMessage error={plans.error ?? applyDefaults.error ?? deletePlan.error} />
@@ -82,14 +86,16 @@ export function VehicleMaintenancePage() {
                 <button className="text-sm text-teal-700 hover:underline" onClick={() => setRecording(plan)}>
                   Registrar
                 </button>
-                <button
-                  className="text-sm text-red-600 hover:underline"
-                  onClick={() => {
-                    if (confirm(`¿Eliminar el plan "${plan.kind_label}"?`)) deletePlan.mutate(plan.id)
-                  }}
-                >
-                  Eliminar
-                </button>
+                {canManage && (
+                  <button
+                    className="text-sm text-red-600 hover:underline"
+                    onClick={() => {
+                      if (confirm(`¿Eliminar el plan "${plan.kind_label}"?`)) deletePlan.mutate(plan.id)
+                    }}
+                  >
+                    Eliminar
+                  </button>
+                )}
               </Td>
             </tr>
           ))}
@@ -99,7 +105,7 @@ export function VehicleMaintenancePage() {
         <RecordForm key={recording.id} vehicle={vehicle.data} plan={recording} onDone={() => setRecording(null)} />
       )}
       <RecordHistory vehicleId={vehicleId} />
-      {vehicle.data && <NewPlanForm vehicle={vehicle.data} />}
+      {vehicle.data && canManage && <NewPlanForm vehicle={vehicle.data} />}
     </div>
   )
 }
