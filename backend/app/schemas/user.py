@@ -1,4 +1,8 @@
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict
+
+Role = Literal["admin", "fleet_manager", "mechanic"]
 
 
 class LoginIn(BaseModel):
@@ -12,3 +16,4 @@ class UserOut(BaseModel):
     id: int
     name: str
     email: str
+    role: Role

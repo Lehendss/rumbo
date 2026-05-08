@@ -1,7 +1,10 @@
+export type Role = 'admin' | 'fleet_manager' | 'mechanic'
+
 export type User = {
   id: number
   name: string
   email: string
+  role: Role
 }
 
 export type VehicleType = 'heavy_truck' | 'light_truck' | 'van' | 'pickup'

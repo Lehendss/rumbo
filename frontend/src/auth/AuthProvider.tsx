@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ApiError, api } from '../api/client'
-import type { User } from '../api/types'
+import type { Role, User } from '../api/types'
 import { AuthContext } from './context'
 
 async function fetchMe(): Promise<User | null> {
@@ -30,8 +30,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' })
   }
 
+  const user = me.data ?? null
+
+  function hasRole(...roles: Role[]) {
+    return user !== null && roles.includes(user.role)
+  }
+
   return (
-    <AuthContext value={{ user: me.data ?? null, loading: me.isPending, login, logout }}>
+    <AuthContext value={{ user, loading: me.isPending, login, logout, hasRole }}>
       {children}
     </AuthContext>
   )

@@ -5,6 +5,7 @@ la tabla `sessions`.
 """
 
 import secrets
+from collections.abc import Callable
 from datetime import timedelta
 from typing import Annotated
 
@@ -67,3 +68,18 @@ def current_user(
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def require_role(*roles: str) -> Callable[..., User]:
+    """Dependencia: el usuario debe tener uno de estos roles; si no, 403."""
+
+    def dependency(user: CurrentUser) -> User:
+        if user.role not in roles:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "No tiene permiso para esta acción")
+        return user
+
+    return dependency
+
+
+# Atajo para lo que gestiona la flota: administradores y jefes de flota.
+FleetManager = Annotated[User, Depends(require_role("admin", "fleet_manager"))]
