@@ -3,6 +3,7 @@ import { RequireAuth } from './auth/RequireAuth'
 import { Layout } from './components/Layout'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
+import { UsersPage } from './pages/UsersPage'
 import { MaintenancePage } from './pages/MaintenancePage'
 import { VehicleFormPage } from './pages/VehicleFormPage'
 import { VehicleMaintenancePage } from './pages/VehicleMaintenancePage'
@@ -26,6 +27,7 @@ export default function App() {
           <Route path="vehiculos/:id/editar" element={<VehicleFormPage />} />
           <Route path="vehiculos/:id/mantenimiento" element={<VehicleMaintenancePage />} />
           <Route path="mantenimiento" element={<MaintenancePage />} />
+          <Route path="usuarios" element={<UsersPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

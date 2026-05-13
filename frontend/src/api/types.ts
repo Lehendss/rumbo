@@ -5,6 +5,7 @@ export type User = {
   name: string
   email: string
   role: Role
+  active: boolean
 }
 
 export type VehicleType = 'heavy_truck' | 'light_truck' | 'van' | 'pickup'

@@ -6,10 +6,11 @@ const navItems = [
   { to: '/', label: 'Inicio', end: true },
   { to: '/vehiculos', label: 'Vehículos' },
   { to: '/mantenimiento', label: 'Mantenimiento' },
+  { to: '/usuarios', label: 'Usuarios', adminOnly: true },
 ]
 
 export function Layout() {
-  const { user, logout } = useAuth()
+  const { user, logout, hasRole } = useAuth()
   const navigate = useNavigate()
 
   async function handleLogout() {
@@ -25,7 +26,7 @@ export function Layout() {
           <p className="text-xs text-slate-400">Transportes Rumbo Austral</p>
         </div>
         <nav className="space-y-1 px-3">
-          {navItems.map((item) => (
+          {navItems.filter((item) => !item.adminOnly || hasRole('admin')).map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
