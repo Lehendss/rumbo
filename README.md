@@ -21,11 +21,11 @@ make dev     # levanta API y frontend
 Abre <http://rumbo.localhost:5173> e ingresa con uno de los usuarios demo; la
 contraseña de todos es `rumbo2026`:
 
-| Usuario | Correo |
-|---|---|
-| Gabriela Peña | `admin@rumbo.ec` |
-| Jorge Calle | `flota@rumbo.ec` |
-| Luis Quezada | `taller@rumbo.ec` |
+| Usuario | Correo | Rol |
+|---|---|---|
+| Gabriela Peña | `admin@rumbo.ec` | Administrador |
+| Jorge Calle | `flota@rumbo.ec` | Jefe de flota |
+| Luis Quezada | `taller@rumbo.ec` | Mecánico |
 
 `make seed` vuelve a cargar los datos de prueba desde cero.
 
