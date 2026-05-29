@@ -77,3 +77,10 @@ class VehicleOut(BaseModel):
     odometer_km: int
     status: VehicleStatus
     created_at: datetime
+
+
+class VehiclePage(BaseModel):
+    items: list[VehicleOut]
+    total: int
+    page: int
+    page_size: int

@@ -1,13 +1,21 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth import CurrentUser, FleetManager
 from app.db import get_db
 from app.models import Vehicle
-from app.schemas.vehicle import VehicleCreate, VehicleOut, VehicleUpdate
+from app.schemas.vehicle import (
+    Base,
+    VehicleCreate,
+    VehicleOut,
+    VehiclePage,
+    VehicleStatus,
+    VehicleType,
+    VehicleUpdate,
+)
 
 router = APIRouter(prefix="/api/vehicles", tags=["vehicles"])
 
@@ -21,12 +29,42 @@ def get_vehicle_or_404(db: Session, vehicle_id: int) -> Vehicle:
     return vehicle
 
 
-@router.get("", response_model=list[VehicleOut])
-def list_vehicles(db: Db, user: CurrentUser, include_retired: bool = False) -> list[Vehicle]:
-    query = select(Vehicle).order_by(Vehicle.plate)
-    if not include_retired:
+@router.get("", response_model=VehiclePage)
+def list_vehicles(
+    db: Db,
+    user: CurrentUser,
+    vehicle_status: Annotated[VehicleStatus | None, Query(alias="status")] = None,
+    base: Base | None = None,
+    vehicle_type: Annotated[VehicleType | None, Query(alias="type")] = None,
+    q: str | None = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> dict:
+    query = select(Vehicle)
+    if vehicle_status:
+        query = query.where(Vehicle.status == vehicle_status)
+    else:
+        # Los dados de baja solo aparecen si se filtra por ese estado.
         query = query.where(Vehicle.status != "retired")
-    return list(db.scalars(query))
+    if base:
+        query = query.where(Vehicle.base == base)
+    if vehicle_type:
+        query = query.where(Vehicle.type == vehicle_type)
+    if q:
+        pattern = f"%{q.strip()}%"
+        query = query.where(
+            or_(
+                Vehicle.plate.ilike(pattern),
+                Vehicle.make.ilike(pattern),
+                Vehicle.model.ilike(pattern),
+            )
+        )
+
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
+    items = db.scalars(
+        query.order_by(Vehicle.plate).offset((page - 1) * page_size).limit(page_size)
+    )
+    return {"items": list(items), "total": total, "page": page, "page_size": page_size}
 
 
 @router.post("", response_model=VehicleOut, status_code=status.HTTP_201_CREATED)
