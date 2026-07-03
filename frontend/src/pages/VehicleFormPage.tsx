@@ -65,9 +65,9 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
       }
       return created
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ['vehicles'] })
-      navigate('/vehiculos')
+      navigate(`/vehiculos/${saved.id}`)
     },
   })
 

@@ -95,22 +95,17 @@ export function VehiclesPage() {
             <Th>Sede</Th>
             <Th className="text-right">Kilometraje</Th>
             <Th>Estado</Th>
-            <Th />
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
-          {vehicles.isPending && <EmptyRow colSpan={8}>Cargando…</EmptyRow>}
-          {vehicles.data?.items.length === 0 && <EmptyRow colSpan={8}>No hay vehículos que coincidan.</EmptyRow>}
+          {vehicles.isPending && <EmptyRow colSpan={7}>Cargando…</EmptyRow>}
+          {vehicles.data?.items.length === 0 && <EmptyRow colSpan={7}>No hay vehículos que coincidan.</EmptyRow>}
           {vehicles.data?.items.map((vehicle) => (
             <tr key={vehicle.id} className="hover:bg-slate-50">
               <Td>
-                {canManage ? (
-                  <Link to={`/vehiculos/${vehicle.id}/editar`} className="font-mono font-medium text-teal-700 hover:underline">
-                    {vehicle.plate}
-                  </Link>
-                ) : (
-                  <span className="font-mono font-medium">{vehicle.plate}</span>
-                )}
+                <Link to={`/vehiculos/${vehicle.id}`} className="font-mono font-medium text-teal-700 hover:underline">
+                  {vehicle.plate}
+                </Link>
               </Td>
               <Td>
                 {vehicle.make} {vehicle.model}
@@ -121,11 +116,6 @@ export function VehiclesPage() {
               <Td className="text-right tabular-nums">{formatKm(vehicle.odometer_km)}</Td>
               <Td>
                 <VehicleStatusBadge status={vehicle.status} />
-              </Td>
-              <Td className="text-right">
-                <Link to={`/vehiculos/${vehicle.id}/mantenimiento`} className="text-sm text-teal-700 hover:underline">
-                  Mantenimiento
-                </Link>
               </Td>
             </tr>
           ))}

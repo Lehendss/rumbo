@@ -1,29 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
 import { api } from '../api/client'
 import { useCanManageFleet } from '../auth/context'
 import type { MaintenanceKind, MaintenancePlan, MaintenanceRecord, Vehicle } from '../api/types'
 import { MaintenanceStatusBadge } from '../components/MaintenanceStatusBadge'
 import { NextDue } from '../components/NextDue'
-import { PageHeader } from '../components/PageHeader'
 import { EmptyRow, Table, Td, Th } from '../components/Table'
 import { Button, Card, ErrorMessage, Field, Input, Select } from '../components/ui'
 import { formatDate, formatKm, formatMoney } from '../lib/format'
+import { useVehicle } from './vehicleContext'
 
 type Kind = { value: MaintenanceKind; label: string }
 
-export function VehicleMaintenancePage() {
-  const vehicleId = Number(useParams().id)
+export function VehicleMaintenanceTab() {
+  const vehicle = useVehicle()
+  const vehicleId = vehicle.id
   const canManage = useCanManageFleet()
   const queryClient = useQueryClient()
   const plansKey = ['maintenance', 'plans', vehicleId]
   const [recording, setRecording] = useState<MaintenancePlan | null>(null)
 
-  const vehicle = useQuery({
-    queryKey: ['vehicles', vehicleId],
-    queryFn: () => api<Vehicle>(`/vehicles/${vehicleId}`),
-  })
   const plans = useQuery({
     queryKey: plansKey,
     queryFn: () => api<MaintenancePlan[]>(`/maintenance/vehicles/${vehicleId}/plans`),
@@ -40,23 +36,13 @@ export function VehicleMaintenancePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={
-          <>
-            Mantenimiento ·{' '}
-            <Link to="/vehiculos" className="font-mono text-teal-700 hover:underline">
-              {vehicle.data?.plate}
-            </Link>
-          </>
-        }
-        actions={
-          canManage && (
-            <Button variant="secondary" onClick={() => applyDefaults.mutate()} disabled={applyDefaults.isPending}>
-              Aplicar planes por defecto
-            </Button>
-          )
-        }
-      />
+      {canManage && (
+        <div className="flex justify-end">
+          <Button variant="secondary" onClick={() => applyDefaults.mutate()} disabled={applyDefaults.isPending}>
+            Aplicar planes por defecto
+          </Button>
+        </div>
+      )}
       <ErrorMessage error={plans.error ?? applyDefaults.error ?? deletePlan.error} />
       <Table>
         <thead>
@@ -101,11 +87,11 @@ export function VehicleMaintenancePage() {
           ))}
         </tbody>
       </Table>
-      {vehicle.data && recording && (
-        <RecordForm key={recording.id} vehicle={vehicle.data} plan={recording} onDone={() => setRecording(null)} />
+      {recording && (
+        <RecordForm key={recording.id} vehicle={vehicle} plan={recording} onDone={() => setRecording(null)} />
       )}
       <RecordHistory vehicleId={vehicleId} />
-      {vehicle.data && canManage && <NewPlanForm vehicle={vehicle.data} />}
+      {canManage && <NewPlanForm vehicle={vehicle} />}
     </div>
   )
 }
