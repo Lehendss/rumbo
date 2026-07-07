@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.auth import CurrentUser, FleetManager
 from app.db import get_db
-from app.models import Vehicle
+from app.models import OdometerReading, Vehicle
+from app.schemas.odometer import OdometerReadingIn, OdometerReadingOut
 from app.schemas.vehicle import (
     Base,
     VehicleCreate,
@@ -16,6 +17,7 @@ from app.schemas.vehicle import (
     VehicleType,
     VehicleUpdate,
 )
+from app.services.odometer import OdometerError, record_reading
 
 router = APIRouter(prefix="/api/vehicles", tags=["vehicles"])
 
@@ -75,6 +77,8 @@ def create_vehicle(data: VehicleCreate, db: Db, user: FleetManager) -> Vehicle:
         )
     vehicle = Vehicle(**data.model_dump())
     db.add(vehicle)
+    db.flush()
+    record_reading(db, vehicle, data.odometer_km, source="initial")
     db.commit()
     return vehicle
 
@@ -91,3 +95,32 @@ def update_vehicle(vehicle_id: int, data: VehicleUpdate, db: Db, user: CurrentUs
         setattr(vehicle, field, value)
     db.commit()
     return vehicle
+
+
+@router.get("/{vehicle_id}/odometer", response_model=list[OdometerReadingOut])
+def list_odometer_readings(vehicle_id: int, db: Db, user: CurrentUser) -> list[OdometerReading]:
+    get_vehicle_or_404(db, vehicle_id)
+    return list(
+        db.scalars(
+            select(OdometerReading)
+            .where(OdometerReading.vehicle_id == vehicle_id)
+            .order_by(OdometerReading.recorded_at.desc())
+        )
+    )
+
+
+@router.post(
+    "/{vehicle_id}/odometer",
+    response_model=OdometerReadingOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_odometer_reading(
+    vehicle_id: int, data: OdometerReadingIn, db: Db, user: FleetManager
+) -> OdometerReading:
+    vehicle = get_vehicle_or_404(db, vehicle_id)
+    try:
+        reading = record_reading(db, vehicle, data.reading_km, recorded_at=data.recorded_at)
+    except OdometerError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+    db.commit()
+    return reading

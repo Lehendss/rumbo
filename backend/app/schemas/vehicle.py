@@ -46,7 +46,7 @@ class VehicleCreate(BaseModel):
 
 
 class VehicleUpdate(BaseModel):
-    """La placa no se puede cambiar: no está entre los campos."""
+    """La placa no se puede cambiar. El kilometraje se actualiza con una lectura del odómetro."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -55,7 +55,6 @@ class VehicleUpdate(BaseModel):
     year: int | None = None
     type: VehicleType | None = None
     base: Base | None = None
-    odometer_km: int | None = Field(default=None, ge=0)
     status: VehicleStatus | None = None
 
     @field_validator("year")
