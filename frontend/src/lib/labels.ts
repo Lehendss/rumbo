@@ -1,4 +1,4 @@
-import type { MaintenanceStatus, Role, VehicleStatus, VehicleType } from '../api/types'
+import type { MaintenanceStatus, OdometerSource, Role, VehicleStatus, VehicleType } from '../api/types'
 
 export const vehicleTypeLabels: Record<VehicleType, string> = {
   heavy_truck: 'Camión pesado',
@@ -26,4 +26,11 @@ export const maintenanceStatusLabels: Record<MaintenanceStatus, string> = {
   ok: 'Al día',
   due_soon: 'Por vencer',
   overdue: 'Vencido',
+}
+
+export const odometerSourceLabels: Record<OdometerSource, string> = {
+  initial: 'Kilometraje inicial',
+  manual: 'Lectura manual',
+  maintenance: 'Mantenimiento',
+  trip: 'Viaje',
 }

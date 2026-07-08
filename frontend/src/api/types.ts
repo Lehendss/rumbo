@@ -71,3 +71,12 @@ export type Page<T> = {
   page: number
   page_size: number
 }
+
+export type OdometerSource = 'initial' | 'manual' | 'maintenance' | 'trip'
+
+export type OdometerReading = {
+  id: number
+  reading_km: number
+  recorded_at: string
+  source: OdometerSource
+}
