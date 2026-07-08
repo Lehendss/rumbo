@@ -200,6 +200,13 @@ class MaintenanceRepository(object):
         cur.execute(
             "UPDATE vehicles SET odometer_km = ? WHERE id = ? AND odometer_km < ?",
             (odometer_km, plan["vehicle_id"], odometer_km))
+        if cur.rowcount > 0:
+            # el km del vehiculo subio: dejarlo en el historial de lecturas
+            cur.execute(
+                "INSERT INTO odometer_readings (vehicle_id, reading_km, recorded_at, source) "
+                "VALUES (?, ?, ?, 'maintenance')",
+                (plan["vehicle_id"], odometer_km,
+                 datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S.%f")))
         self.conn.commit()
         cur.close()
         return record_id
