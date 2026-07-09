@@ -7,17 +7,17 @@ el tablero siempre tiene algo que mostrar.
 """
 
 import random
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401
 from app.auth import hash_password
-from app.clock import local_today
+from app.clock import LOCAL_TZ, local_today, utcnow
 from app.db import Base, SessionLocal
 from app.maintenance import DEFAULT_PLANS, add_months
-from app.models import MaintenancePlan, MaintenanceRecord, User, Vehicle
+from app.models import MaintenancePlan, MaintenanceRecord, OdometerReading, User, Vehicle
 
 DEMO_PASSWORD = "rumbo2026"
 
@@ -266,6 +266,56 @@ def seed_maintenance_records(
     db.add_all(records)
 
 
+def at_local(day: date, hour: int, minute: int = 0) -> datetime:
+    """Fecha y hora de Ecuador convertida a UTC, como se guarda en la base."""
+    return datetime.combine(day, time(hour, minute), tzinfo=LOCAL_TZ).astimezone(UTC)
+
+
+# Rumbo se empezó a usar en enero de 2026: ahí se cargó la flota.
+GO_LIVE = date(2026, 1, 26)
+
+
+def seed_odometer_readings(
+    db: Session, rng: random.Random, today: date, vehicles: list[Vehicle]
+) -> None:
+    """Lectura inicial al cargar la flota en Rumbo y una lectura manual cada mes."""
+    readings = []
+    for vehicle in vehicles:
+        vehicle.created_at = at_local(GO_LIVE, 9, rng.randint(0, 59))
+        readings.append(
+            OdometerReading(
+                vehicle_id=vehicle.id,
+                reading_km=km_on(vehicle, GO_LIVE, today),
+                recorded_at=vehicle.created_at,
+                source="initial",
+            )
+        )
+        if vehicle.status == "retired":
+            continue
+        day = GO_LIVE + timedelta(days=30)
+        while day < today - timedelta(days=7):
+            while day.weekday() >= 5:  # las lecturas se toman en días laborables
+                day += timedelta(days=1)
+            readings.append(
+                OdometerReading(
+                    vehicle_id=vehicle.id,
+                    reading_km=km_on(vehicle, day, today),
+                    recorded_at=at_local(day, rng.randint(7, 17), rng.randint(0, 59)),
+                    source="manual",
+                )
+            )
+            day += timedelta(days=rng.randint(26, 34))
+        readings.append(
+            OdometerReading(
+                vehicle_id=vehicle.id,
+                reading_km=vehicle.odometer_km,
+                recorded_at=utcnow() - timedelta(minutes=rng.randint(20, 300)),
+                source="manual",
+            )
+        )
+    db.add_all(readings)
+
+
 def main() -> None:
     rng = random.Random(2026)
     today = local_today()
@@ -277,6 +327,7 @@ def main() -> None:
         plans = seed_maintenance_plans(db, rng, today, vehicles)
         db.flush()
         seed_maintenance_records(db, rng, today, plans, vehicles)
+        seed_odometer_readings(db, rng, today, vehicles)
         db.commit()
     print(f"Datos de prueba cargados. Contraseña de los usuarios demo: {DEMO_PASSWORD}")
 
