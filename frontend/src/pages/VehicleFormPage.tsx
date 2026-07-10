@@ -56,7 +56,8 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
     mutationFn: async () => {
       const body = { ...form, year: Number(form.year), odometer_km: Number(form.odometer_km) }
       if (editing) {
-        const { plate: _plate, ...changes } = body
+        // La placa no cambia y el kilometraje se actualiza con lecturas del odómetro.
+        const { plate: _plate, odometer_km: _odometer, ...changes } = body
         return api<Vehicle>(`/vehicles/${vehicle.id}`, { method: 'PATCH', body: changes })
       }
       const created = await api<Vehicle>('/vehicles', { method: 'POST', body })
@@ -121,15 +122,17 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
                 ))}
               </Select>
             </Field>
-            <Field label={editing ? 'Kilometraje' : 'Kilometraje inicial'}>
-              <Input
-                type="number"
-                min={0}
-                required
-                value={form.odometer_km}
-                onChange={(e) => set('odometer_km', e.target.value)}
-              />
-            </Field>
+            {!editing && (
+              <Field label="Kilometraje inicial">
+                <Input
+                  type="number"
+                  min={0}
+                  required
+                  value={form.odometer_km}
+                  onChange={(e) => set('odometer_km', e.target.value)}
+                />
+              </Field>
+            )}
             <Field label="Estado">
               <Select value={form.status} onChange={(e) => set('status', e.target.value as VehicleStatus)}>
                 {Object.entries(vehicleStatusLabels).map(([value, label]) => (
