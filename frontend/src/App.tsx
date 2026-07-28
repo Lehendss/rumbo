@@ -2,6 +2,9 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { RequireAuth } from './auth/RequireAuth'
 import { Layout } from './components/Layout'
 import { HomePage } from './pages/HomePage'
+import { DriverDetailPage } from './pages/DriverDetailPage'
+import { DriverFormPage } from './pages/DriverFormPage'
+import { DriversPage } from './pages/DriversPage'
 import { LoginPage } from './pages/LoginPage'
 import { UsersPage } from './pages/UsersPage'
 import { MaintenancePage } from './pages/MaintenancePage'
@@ -32,6 +35,10 @@ export default function App() {
             <Route path="mantenimiento" element={<VehicleMaintenanceTab />} />
           </Route>
           <Route path="mantenimiento" element={<MaintenancePage />} />
+          <Route path="conductores" element={<DriversPage />} />
+          <Route path="conductores/nuevo" element={<DriverFormPage />} />
+          <Route path="conductores/:id" element={<DriverDetailPage />} />
+          <Route path="conductores/:id/editar" element={<DriverFormPage />} />
           <Route path="usuarios" element={<UsersPage />} />
         </Route>
       </Routes>
