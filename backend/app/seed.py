@@ -17,7 +17,15 @@ from app.auth import hash_password
 from app.clock import LOCAL_TZ, local_today, utcnow
 from app.db import Base, SessionLocal
 from app.maintenance import DEFAULT_PLANS, add_months
-from app.models import MaintenancePlan, MaintenanceRecord, OdometerReading, User, Vehicle
+from app.models import (
+    Driver,
+    MaintenancePlan,
+    MaintenanceRecord,
+    OdometerReading,
+    User,
+    Vehicle,
+)
+from app.services.cedula import check_digit
 
 DEMO_PASSWORD = "rumbo2026"
 
@@ -68,6 +76,29 @@ COSTS = {
     "general": (160, 450),
 }
 COST_FACTOR = {"heavy_truck": 1.8, "light_truck": 1.0, "van": 0.8, "pickup": 0.6}
+
+FIRST_NAMES = [
+    "Marco Vinicio", "Diego", "Fernando", "Wilson", "Patricio", "Édison", "Christian", "Fabián",
+    "Holger", "Freddy", "Darwin", "Kléber", "Segundo", "Ángel", "Rubén", "Javier", "Milton",
+    "Washington", "Geovanny", "Andrés", "Juan Carlos", "Luis Alberto", "Jorge Enrique",
+    "María Fernanda", "Verónica", "Manuel", "Oswaldo", "Hernán", "Iván", "Rolando",
+]
+SURNAMES = {
+    "Cuenca": [
+        "Zhunio", "Pesántez", "Coronel", "Tenesaca", "Quizhpi", "Sarmiento", "Merchán", "Bermeo",
+        "Cabrera", "Durán", "Morocho", "Naula", "Saquicela", "Tapia", "Uyaguari", "Vázquez",
+        "Zhindón", "Avilés", "Brito", "Jara",
+    ],
+    "Guayaquil": [
+        "Alvarado", "Bajaña", "Cedeño", "Chávez", "Franco", "Macías", "Mendoza", "Mero",
+        "Moreira", "Murillo", "Plúas", "Salazar", "Solórzano", "Vera", "Zambrano", "Villacís",
+    ],
+}
+# Prefijo provincial de la cédula: casi todos de la provincia de la sede, algunos de al lado.
+CEDULA_PROVINCES = {
+    "Cuenca": ["01"] * 5 + ["03", "14"],
+    "Guayaquil": ["09"] * 5 + ["07", "12", "13"],
+}
 
 # Primera letra de la placa: A Azuay, U Cañar (Cuenca); G Guayas, O El Oro (Guayaquil).
 PLATE_PROVINCES = {"Cuenca": "AAAU", "Guayaquil": "GGGO"}
@@ -316,6 +347,49 @@ def seed_odometer_readings(
     db.add_all(readings)
 
 
+def make_cedula(rng: random.Random, base: str, taken: set[str]) -> str:
+    while True:
+        first_nine = (
+            rng.choice(CEDULA_PROVINCES[base])
+            + str(rng.randint(0, 5))
+            + "".join(str(rng.randint(0, 9)) for _ in range(6))
+        )
+        cedula = first_nine + str(check_digit(first_nine))
+        if cedula not in taken:
+            taken.add(cedula)
+            return cedula
+
+
+def seed_drivers(db: Session, rng: random.Random, today: date) -> list[Driver]:
+    """35 conductores: 13 con licencia tipo E (pesados) y el resto tipo C."""
+    drivers = []
+    taken: set[str] = set()
+    for n in range(35):
+        base = "Cuenca" if n % 5 < 3 else "Guayaquil"
+        surnames = rng.sample(SURNAMES[base], 2)
+        drivers.append(
+            Driver(
+                first_name=rng.choice(FIRST_NAMES),
+                last_name=" ".join(surnames),
+                cedula=make_cedula(rng, base, taken),
+                phone="09" + "".join(str(rng.randint(0, 9)) for _ in range(8)),
+                license_type="E" if n < 13 else "C",
+                license_expires_on=today + timedelta(days=rng.randint(60, 5 * 365)),
+                base=base,
+                active=True,
+                created_at=at_local(GO_LIVE + timedelta(days=rng.randint(180, 190)), 10),
+            )
+        )
+    # Una licencia vencida, dos por vencer y dos conductores que ya no trabajan aquí.
+    drivers[20].license_expires_on = today - timedelta(days=12)
+    drivers[5].license_expires_on = today + timedelta(days=9)
+    drivers[27].license_expires_on = today + timedelta(days=24)
+    drivers[33].active = False
+    drivers[34].active = False
+    db.add_all(drivers)
+    return drivers
+
+
 def main() -> None:
     rng = random.Random(2026)
     today = local_today()
@@ -328,6 +402,7 @@ def main() -> None:
         db.flush()
         seed_maintenance_records(db, rng, today, plans, vehicles)
         seed_odometer_readings(db, rng, today, vehicles)
+        seed_drivers(db, rng, today)
         db.commit()
     print(f"Datos de prueba cargados. Contraseña de los usuarios demo: {DEMO_PASSWORD}")
 
