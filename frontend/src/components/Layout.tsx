@@ -6,6 +6,7 @@ const navItems = [
   { to: '/', label: 'Inicio', end: true },
   { to: '/vehiculos', label: 'Vehículos' },
   { to: '/mantenimiento', label: 'Mantenimiento' },
+  { to: '/conductores', label: 'Conductores' },
   { to: '/usuarios', label: 'Usuarios', adminOnly: true },
 ]
 

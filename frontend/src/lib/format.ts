@@ -39,3 +39,8 @@ export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '—'
   return dateTimeFormat.format(new Date(value))
 }
+
+/** Fecha de hoy en Ecuador, como AAAA-MM-DD (sirve para comparar con fechas de la API). */
+export function todayInEcuador(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date())
+}

@@ -3,7 +3,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import maintenance
-from app.api import auth, users, vehicles
+from app.api import auth, drivers, users, vehicles
 from app.config import settings
 
 app = FastAPI(title="Rumbo")
@@ -11,6 +11,7 @@ app = FastAPI(title="Rumbo")
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(vehicles.router)
+app.include_router(drivers.router)
 app.include_router(maintenance.router)
 
 

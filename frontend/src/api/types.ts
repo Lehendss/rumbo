@@ -80,3 +80,19 @@ export type OdometerReading = {
   recorded_at: string
   source: OdometerSource
 }
+
+export type LicenseType = 'C' | 'E'
+
+export type Driver = {
+  id: number
+  first_name: string
+  last_name: string
+  full_name: string
+  cedula: string
+  phone: string
+  license_type: LicenseType
+  license_expires_on: string
+  base: Base
+  active: boolean
+  created_at: string
+}
