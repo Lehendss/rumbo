@@ -10,6 +10,7 @@ import { UsersPage } from './pages/UsersPage'
 import { MaintenancePage } from './pages/MaintenancePage'
 import { VehicleFormPage } from './pages/VehicleFormPage'
 import { VehicleDetailPage } from './pages/VehicleDetailPage'
+import { VehicleDriversTab } from './pages/VehicleDriversTab'
 import { VehicleMaintenanceTab } from './pages/VehicleMaintenanceTab'
 import { VehicleSummaryTab } from './pages/VehicleSummaryTab'
 import { VehiclesPage } from './pages/VehiclesPage'
@@ -33,6 +34,7 @@ export default function App() {
           <Route path="vehiculos/:id" element={<VehicleDetailPage />}>
             <Route index element={<VehicleSummaryTab />} />
             <Route path="mantenimiento" element={<VehicleMaintenanceTab />} />
+            <Route path="conductores" element={<VehicleDriversTab />} />
           </Route>
           <Route path="mantenimiento" element={<MaintenancePage />} />
           <Route path="conductores" element={<DriversPage />} />
