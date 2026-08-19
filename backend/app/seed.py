@@ -18,6 +18,7 @@ from app.clock import LOCAL_TZ, local_today, utcnow
 from app.db import Base, SessionLocal
 from app.maintenance import DEFAULT_PLANS, add_months
 from app.models import (
+    Assignment,
     Driver,
     MaintenancePlan,
     MaintenanceRecord,
@@ -361,33 +362,105 @@ def make_cedula(rng: random.Random, base: str, taken: set[str]) -> str:
 
 
 def seed_drivers(db: Session, rng: random.Random, today: date) -> list[Driver]:
-    """35 conductores: 13 con licencia tipo E (pesados) y el resto tipo C."""
+    """40 conductores: 13 con licencia tipo E (pesados) y el resto tipo C."""
+    # (sede, licencia, cuántos)
+    roster = [
+        ("Cuenca", "E", 8),
+        ("Guayaquil", "E", 5),
+        ("Cuenca", "C", 14),
+        ("Guayaquil", "C", 13),
+    ]
     drivers = []
     taken: set[str] = set()
-    for n in range(35):
-        base = "Cuenca" if n % 5 < 3 else "Guayaquil"
-        surnames = rng.sample(SURNAMES[base], 2)
-        drivers.append(
-            Driver(
-                first_name=rng.choice(FIRST_NAMES),
-                last_name=" ".join(surnames),
-                cedula=make_cedula(rng, base, taken),
-                phone="09" + "".join(str(rng.randint(0, 9)) for _ in range(8)),
-                license_type="E" if n < 13 else "C",
-                license_expires_on=today + timedelta(days=rng.randint(60, 5 * 365)),
-                base=base,
-                active=True,
-                created_at=at_local(GO_LIVE + timedelta(days=rng.randint(180, 190)), 10),
+    for base, license_type, count in roster:
+        for _ in range(count):
+            surnames = rng.sample(SURNAMES[base], 2)
+            drivers.append(
+                Driver(
+                    first_name=rng.choice(FIRST_NAMES),
+                    last_name=" ".join(surnames),
+                    cedula=make_cedula(rng, base, taken),
+                    phone="09" + "".join(str(rng.randint(0, 9)) for _ in range(8)),
+                    license_type=license_type,
+                    license_expires_on=today + timedelta(days=rng.randint(60, 5 * 365)),
+                    base=base,
+                    active=True,
+                    created_at=at_local(GO_LIVE + timedelta(days=rng.randint(180, 190)), 10),
+                )
             )
-        )
     # Una licencia vencida, dos por vencer y dos conductores que ya no trabajan aquí.
     drivers[20].license_expires_on = today - timedelta(days=12)
     drivers[5].license_expires_on = today + timedelta(days=9)
-    drivers[27].license_expires_on = today + timedelta(days=24)
-    drivers[33].active = False
-    drivers[34].active = False
+    drivers[30].license_expires_on = today + timedelta(days=24)
+    drivers[25].active = False  # Cuenca
+    drivers[39].active = False  # Guayaquil
     db.add_all(drivers)
     return drivers
+
+
+def seed_assignments(
+    db: Session, rng: random.Random, today: date, vehicles: list[Vehicle], drivers: list[Driver]
+) -> None:
+    """Un conductor por vehículo desde que se cargó la flota, con algo de historia.
+
+    - Cada sede deja un vehículo sin conductor: su conductor anterior ya no trabaja aquí.
+    - Algunas parejas de conductores se intercambiaron los vehículos a mitad de año.
+    """
+    assignments = []
+    leavers = [d for d in drivers if not d.active]
+    for base in ("Cuenca", "Guayaquil"):
+        pool_e = [d for d in drivers if d.active and d.base == base and d.license_type == "E"]
+        pool_c = [d for d in drivers if d.active and d.base == base and d.license_type == "C"]
+        fleet = [v for v in vehicles if v.base == base and v.status in ("active", "in_shop")]
+        fleet.sort(key=lambda v: v.type != "heavy_truck")  # los pesados primero
+
+        pairs: list[tuple[Vehicle, Driver]] = []
+        for vehicle in fleet:
+            pool = pool_e if vehicle.type == "heavy_truck" else (pool_c or pool_e)
+            if pool:
+                pairs.append((vehicle, pool.pop(rng.randrange(len(pool)))))
+
+        # El último vehículo se queda sin conductor: el anterior renunció.
+        orphan, _ = pairs.pop()
+        leaver = next((d for d in leavers if d.base == base), None)
+        if leaver is not None:
+            leavers.remove(leaver)
+            assignments.append(
+                Assignment(
+                    driver_id=leaver.id,
+                    vehicle_id=orphan.id,
+                    starts_on=GO_LIVE,
+                    ends_on=today - timedelta(days=rng.randint(20, 45)),
+                )
+            )
+
+        swapped: set[int] = set()
+        for i in range(0, len(pairs) - 1, 4):
+            (v1, d1), (v2, d2) = pairs[i], pairs[i + 1]
+            needs_e = "heavy_truck" in (v1.type, v2.type)
+            if needs_e and not (d1.license_type == d2.license_type == "E"):
+                continue
+            day = GO_LIVE + timedelta(days=rng.randint(60, 200))
+            for vehicle, before, after in ((v1, d2, d1), (v2, d1, d2)):
+                assignments.append(
+                    Assignment(
+                        driver_id=before.id,
+                        vehicle_id=vehicle.id,
+                        starts_on=GO_LIVE,
+                        ends_on=day - timedelta(days=1),
+                    )
+                )
+                assignments.append(
+                    Assignment(driver_id=after.id, vehicle_id=vehicle.id, starts_on=day)
+                )
+            swapped.update((v1.id, v2.id))
+
+        for vehicle, driver in pairs:
+            if vehicle.id not in swapped:
+                assignments.append(
+                    Assignment(driver_id=driver.id, vehicle_id=vehicle.id, starts_on=GO_LIVE)
+                )
+    db.add_all(assignments)
 
 
 def main() -> None:
@@ -402,7 +475,9 @@ def main() -> None:
         db.flush()
         seed_maintenance_records(db, rng, today, plans, vehicles)
         seed_odometer_readings(db, rng, today, vehicles)
-        seed_drivers(db, rng, today)
+        drivers = seed_drivers(db, rng, today)
+        db.flush()
+        seed_assignments(db, rng, today, vehicles, drivers)
         db.commit()
     print(f"Datos de prueba cargados. Contraseña de los usuarios demo: {DEMO_PASSWORD}")
 
