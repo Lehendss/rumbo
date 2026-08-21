@@ -47,6 +47,7 @@ export function VehicleDetailPage() {
         tabs={[
           { to: base, label: 'Resumen', end: true },
           { to: `${base}/mantenimiento`, label: 'Mantenimiento' },
+          { to: `${base}/conductores`, label: 'Conductores' },
         ]}
       />
       <Outlet context={vehicle.data} />

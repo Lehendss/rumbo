@@ -2,11 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from '../api/client'
-import type { Driver } from '../api/types'
+import type { Assignment, Driver } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { Badge } from '../components/Badge'
 import { LicenseBadge } from '../components/LicenseBadge'
 import { PageHeader } from '../components/PageHeader'
+import { EmptyRow, Table, Td, Th } from '../components/Table'
 import { Card, ErrorMessage } from '../components/ui'
 import { formatDate } from '../lib/format'
 
@@ -54,6 +55,44 @@ export function DriverDetailPage() {
           <Item label="Sede">{d.base}</Item>
         </dl>
       </Card>
+      <DriverAssignments driverId={d.id} />
+    </div>
+  )
+}
+
+function DriverAssignments({ driverId }: { driverId: number }) {
+  const assignments = useQuery({
+    queryKey: ['drivers', driverId, 'assignments'],
+    queryFn: () => api<Assignment[]>(`/drivers/${driverId}/assignments`),
+  })
+
+  return (
+    <div>
+      <h2 className="mb-3 text-lg font-semibold">Vehículos asignados</h2>
+      <ErrorMessage error={assignments.error} />
+      <Table>
+        <thead>
+          <tr>
+            <Th>Placa</Th>
+            <Th>Desde</Th>
+            <Th>Hasta</Th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {assignments.data?.length === 0 && <EmptyRow colSpan={3}>Nunca tuvo un vehículo asignado.</EmptyRow>}
+          {assignments.data?.map((assignment) => (
+            <tr key={assignment.id}>
+              <Td>
+                <Link to={`/vehiculos/${assignment.vehicle_id}`} className="font-mono text-teal-700 hover:underline">
+                  {assignment.plate}
+                </Link>
+              </Td>
+              <Td>{formatDate(assignment.starts_on)}</Td>
+              <Td>{assignment.ends_on ? formatDate(assignment.ends_on) : 'Vigente'}</Td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
     </div>
   )
 }

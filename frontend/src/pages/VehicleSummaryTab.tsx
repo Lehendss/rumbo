@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { api } from '../api/client'
-import type { OdometerReading, Vehicle } from '../api/types'
+import type { Assignment, OdometerReading, Vehicle } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { Button, Card, ErrorMessage, Input } from '../components/ui'
 import { formatDate, formatDateTime, formatKm } from '../lib/format'
@@ -10,6 +11,11 @@ import { useVehicle } from './vehicleContext'
 
 export function VehicleSummaryTab() {
   const vehicle = useVehicle()
+  const assignments = useQuery({
+    queryKey: ['vehicles', vehicle.id, 'assignments'],
+    queryFn: () => api<Assignment[]>(`/vehicles/${vehicle.id}/assignments`),
+  })
+  const current = assignments.data?.find((a) => a.ends_on === null)
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -25,6 +31,15 @@ export function VehicleSummaryTab() {
           <Item label="Tipo">{vehicleTypeLabels[vehicle.type]}</Item>
           <Item label="Sede">{vehicle.base}</Item>
           <Item label="Kilometraje">{formatKm(vehicle.odometer_km)}</Item>
+          <Item label="Conductor actual">
+            {current ? (
+              <Link to={`/conductores/${current.driver_id}`} className="text-teal-700 hover:underline">
+                {current.driver_name}
+              </Link>
+            ) : (
+              <span className="text-slate-400">Sin asignar</span>
+            )}
+          </Item>
           <Item label="Registrado en Rumbo">{formatDate(vehicle.created_at)}</Item>
         </dl>
       </Card>

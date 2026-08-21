@@ -96,3 +96,13 @@ export type Driver = {
   active: boolean
   created_at: string
 }
+
+export type Assignment = {
+  id: number
+  driver_id: number
+  driver_name: string
+  vehicle_id: number
+  plate: string
+  starts_on: string
+  ends_on: string | null
+}
