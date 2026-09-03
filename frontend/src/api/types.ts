@@ -106,3 +106,13 @@ export type Assignment = {
   starts_on: string
   ends_on: string | null
 }
+
+export type Dashboard = {
+  maintenance: {
+    overdue: number
+    due_soon: number
+    items: FleetPlan[]
+  }
+  vehicles_by_status?: Partial<Record<VehicleStatus, number>>
+  vehicles_without_driver?: Pick<Vehicle, 'id' | 'plate' | 'make' | 'model' | 'base'>[]
+}

@@ -3,7 +3,7 @@ import { useAuth } from '../auth/context'
 import { roleLabels } from '../lib/labels'
 
 const navItems = [
-  { to: '/', label: 'Inicio', end: true },
+  { to: '/', label: 'Tablero', end: true },
   { to: '/vehiculos', label: 'Vehículos' },
   { to: '/mantenimiento', label: 'Mantenimiento' },
   { to: '/conductores', label: 'Conductores' },

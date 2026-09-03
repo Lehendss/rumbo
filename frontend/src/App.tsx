@@ -1,7 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { RequireAuth } from './auth/RequireAuth'
 import { Layout } from './components/Layout'
-import { HomePage } from './pages/HomePage'
+import { DashboardPage } from './pages/DashboardPage'
 import { DriverDetailPage } from './pages/DriverDetailPage'
 import { DriverFormPage } from './pages/DriverFormPage'
 import { DriversPage } from './pages/DriversPage'
@@ -27,7 +27,7 @@ export default function App() {
             </RequireAuth>
           }
         >
-          <Route index element={<HomePage />} />
+          <Route index element={<DashboardPage />} />
           <Route path="vehiculos" element={<VehiclesPage />} />
           <Route path="vehiculos/nuevo" element={<VehicleFormPage />} />
           <Route path="vehiculos/:id/editar" element={<VehicleFormPage />} />
