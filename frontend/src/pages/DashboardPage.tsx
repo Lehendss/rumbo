@@ -11,7 +11,11 @@ import { Card, ErrorMessage } from '../components/ui'
 
 export function DashboardPage() {
   const { user } = useAuth()
-  const dashboard = useQuery({ queryKey: ['dashboard'], queryFn: () => api<Dashboard>('/dashboard') })
+  const dashboard = useQuery({
+    queryKey: ['dashboard'],
+    queryFn: () => api<Dashboard>('/dashboard'),
+    refetchOnWindowFocus: true,
+  })
 
   if (dashboard.error) return <ErrorMessage error={dashboard.error} />
   if (!dashboard.data) return <p className="text-slate-500">Cargando…</p>
