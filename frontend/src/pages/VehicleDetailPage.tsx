@@ -48,6 +48,7 @@ export function VehicleDetailPage() {
           { to: base, label: 'Resumen', end: true },
           { to: `${base}/mantenimiento`, label: 'Mantenimiento' },
           { to: `${base}/conductores`, label: 'Conductores' },
+          { to: `${base}/ordenes`, label: 'Órdenes de trabajo' },
         ]}
       />
       <Outlet context={vehicle.data} />
