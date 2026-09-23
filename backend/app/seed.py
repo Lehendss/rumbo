@@ -17,6 +17,7 @@ from app.auth import hash_password
 from app.clock import LOCAL_TZ, local_today, utcnow
 from app.db import Base, SessionLocal
 from app.maintenance import DEFAULT_PLANS, add_months
+from app.maintenance import KINDS as KIND_LABELS
 from app.models import (
     Assignment,
     Driver,
@@ -25,6 +26,7 @@ from app.models import (
     OdometerReading,
     User,
     Vehicle,
+    WorkOrder,
 )
 from app.services.cedula import check_digit
 
@@ -261,7 +263,7 @@ def seed_maintenance_records(
     today: date,
     plans: list[MaintenancePlan],
     vehicles: list[Vehicle],
-) -> None:
+) -> list[MaintenanceRecord]:
     """Historial: el último registro coincide con el plan y hay uno a tres anteriores."""
     vehicles_by_id = {v.id: v for v in vehicles}
     records = []
@@ -296,6 +298,7 @@ def seed_maintenance_records(
             performed_on -= timedelta(days=rng.randint(0, 20))
             odometer_km = km_on(vehicle, performed_on, today)
     db.add_all(records)
+    return records
 
 
 def at_local(day: date, hour: int, minute: int = 0) -> datetime:
@@ -463,21 +466,153 @@ def seed_assignments(
     db.add_all(assignments)
 
 
+REPAIRS = [
+    "Revisar fuga de aceite en el cárter",
+    "Cambiar foco de stop izquierdo",
+    "Revisar ruido en la suspensión delantera",
+    "Cambiar plumas del parabrisas",
+    "Revisar el aire acondicionado de la cabina",
+    "Reparar la cerradura del furgón",
+    "Cambiar la batería",
+    "Revisar la luz de check engine",
+    "Ajustar el freno de mano",
+    "Cambiar la manguera del radiador",
+    "Reparar el retrovisor derecho",
+    "Revisar vibración en el volante a más de 80 km/h",
+]
+
+
+def seed_work_orders(
+    db: Session,
+    rng: random.Random,
+    today: date,
+    vehicles: list[Vehicle],
+    records: list[MaintenanceRecord],
+    mechanics: list[User],
+) -> None:
+    """Órdenes del último mes: completadas, en curso, abiertas y alguna cancelada.
+
+    Los mantenimientos que el taller interno hizo este mes salen de una orden
+    completada, así que el registro lleva el número de la orden.
+    """
+    working = [v for v in vehicles if v.status == "active"]
+    orders: list[tuple[date, WorkOrder]] = []
+
+    def order(vehicle: Vehicle, opened: date, **fields) -> WorkOrder:
+        new = WorkOrder(
+            vehicle_id=vehicle.id,
+            opened_at=at_local(opened, rng.randint(7, 11), rng.randint(0, 59)),
+            **fields,
+        )
+        orders.append((opened, new))
+        return new
+
+    def repair_costs() -> dict:
+        return {
+            "labor_usd": Decimal(rng.randint(15, 80)),
+            "parts_usd": Decimal(f"{rng.uniform(10, 300):.2f}"),
+        }
+
+    # Completadas: los mantenimientos recientes del taller interno y algunas reparaciones.
+    recent = [
+        r for r in records if r.shop == "Taller interno" and (today - r.performed_on).days <= 30
+    ]
+    vehicles_by_id = {v.id: v for v in vehicles}
+    from_orders: list[tuple[MaintenanceRecord, WorkOrder]] = []
+    for record in recent:
+        opened = record.performed_on - timedelta(days=rng.randint(0, 2))
+        labor = Decimal(f"{float(record.cost_usd) * 0.35:.2f}")
+        completed = order(
+            vehicles_by_id[record.vehicle_id],
+            opened,
+            plan_id=record.plan_id,
+            description=KIND_LABELS[record.kind],
+            priority=rng.choice(["medium", "medium", "high"]),
+            status="completed",
+            assignee_id=rng.choice(mechanics).id,
+            labor_usd=labor,
+            parts_usd=record.cost_usd - labor,
+            started_at=at_local(record.performed_on, 8, rng.randint(0, 59)),
+            completed_at=at_local(record.performed_on, rng.randint(12, 17), rng.randint(0, 59)),
+        )
+        from_orders.append((record, completed))
+    for _ in range(6):
+        day = today - timedelta(days=rng.randint(4, 30))
+        order(
+            rng.choice(working),
+            day,
+            description=rng.choice(REPAIRS),
+            priority=rng.choice(["low", "medium", "high"]),
+            status="completed",
+            assignee_id=rng.choice(mechanics).id,
+            started_at=at_local(day, 13, rng.randint(0, 59)),
+            completed_at=at_local(day + timedelta(days=1), 11, rng.randint(0, 59)),
+            **repair_costs(),
+        )
+
+    # En curso: esas unidades están en el taller.
+    for vehicle in rng.sample(working, 3):
+        day = today - timedelta(days=rng.randint(0, 3))
+        vehicle.status = "in_shop"
+        order(
+            vehicle,
+            day,
+            description=rng.choice(REPAIRS),
+            priority="high",
+            status="in_progress",
+            assignee_id=rng.choice(mechanics).id,
+            started_at=at_local(day, 14, rng.randint(0, 59)),
+            **repair_costs(),
+        )
+
+    # Abiertas: algunas todavía sin mecánico.
+    for n in range(6):
+        vehicle = rng.choice([v for v in working if v.status == "active"])
+        order(
+            vehicle,
+            today - timedelta(days=rng.randint(0, 6)),
+            description=rng.choice(REPAIRS),
+            priority=rng.choice(["low", "medium"]),
+            status="open",
+            assignee_id=rng.choice(mechanics).id if n % 2 else None,
+        )
+
+    for _ in range(2):
+        day = today - timedelta(days=rng.randint(8, 25))
+        order(
+            rng.choice(working),
+            day,
+            description=rng.choice(REPAIRS),
+            priority="low",
+            status="cancelled",
+            cancelled_at=at_local(day + timedelta(days=1), 9, rng.randint(0, 59)),
+        )
+
+    orders.sort(key=lambda pair: pair[1].opened_at)
+    for number, (_, work_order) in enumerate(orders, start=1):
+        work_order.number = number
+    for record, work_order in from_orders:
+        record.notes = f"{work_order.code}: {work_order.description}"
+    db.add_all(work_order for _, work_order in orders)
+
+
 def main() -> None:
     rng = random.Random(2026)
     today = local_today()
     with SessionLocal() as db:
         reset(db)
-        seed_users(db)
+        users = seed_users(db)
         vehicles = seed_vehicles(db, rng, today)
         db.flush()
         plans = seed_maintenance_plans(db, rng, today, vehicles)
         db.flush()
-        seed_maintenance_records(db, rng, today, plans, vehicles)
+        records = seed_maintenance_records(db, rng, today, plans, vehicles)
         seed_odometer_readings(db, rng, today, vehicles)
         drivers = seed_drivers(db, rng, today)
         db.flush()
         seed_assignments(db, rng, today, vehicles, drivers)
+        mechanics = [u for u in users if u.role == "mechanic"]
+        seed_work_orders(db, rng, today, vehicles, records, mechanics)
         db.commit()
     print(f"Datos de prueba cargados. Contraseña de los usuarios demo: {DEMO_PASSWORD}")
 
