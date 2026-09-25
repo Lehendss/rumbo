@@ -116,3 +116,29 @@ export type Dashboard = {
   vehicles_by_status?: Partial<Record<VehicleStatus, number>>
   vehicles_without_driver?: Pick<Vehicle, 'id' | 'plate' | 'make' | 'model' | 'base'>[]
 }
+
+export type Priority = 'low' | 'medium' | 'high'
+export type WorkOrderStatus = 'open' | 'in_progress' | 'completed' | 'cancelled'
+
+export type WorkOrder = {
+  id: number
+  number: number
+  code: string
+  vehicle_id: number
+  plate: string
+  plan_id: number | null
+  description: string
+  priority: Priority
+  status: WorkOrderStatus
+  assignee_id: number | null
+  assignee_name: string | null
+  labor_usd: string
+  parts_usd: string
+  total_usd: string
+  opened_at: string
+  started_at: string | null
+  completed_at: string | null
+  cancelled_at: string | null
+}
+
+export type Mechanic = { id: number; name: string }

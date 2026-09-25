@@ -5,6 +5,7 @@ from app.models.odometer import OdometerReading
 from app.models.session import UserSession
 from app.models.user import User
 from app.models.vehicle import Vehicle
+from app.models.work_order import WorkOrder
 
 __all__ = [
     "Assignment",
@@ -15,4 +16,5 @@ __all__ = [
     "User",
     "UserSession",
     "Vehicle",
+    "WorkOrder",
 ]
