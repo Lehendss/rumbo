@@ -30,13 +30,18 @@ def current_assignment(
 
 
 def assignment_on(db: Session, vehicle_id: int, day: date) -> Assignment | None:
-    """La asignación del vehículo vigente en esa fecha."""
+    """La asignación del vehículo vigente en esa fecha.
+
+    El día del relevo la anterior termina y la nueva empieza: manda la nueva.
+    """
     return db.scalars(
-        select(Assignment).where(
+        select(Assignment)
+        .where(
             Assignment.vehicle_id == vehicle_id,
             Assignment.starts_on <= day,
             or_(Assignment.ends_on.is_(None), Assignment.ends_on >= day),
         )
+        .order_by(Assignment.starts_on.desc(), Assignment.id.desc())
     ).first()
 
 
