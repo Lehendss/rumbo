@@ -8,6 +8,7 @@ const navItems = [
   { to: '/mantenimiento', label: 'Mantenimiento' },
   { to: '/ordenes', label: 'Órdenes de trabajo' },
   { to: '/conductores', label: 'Conductores' },
+  { to: '/viajes', label: 'Viajes' },
   { to: '/usuarios', label: 'Usuarios', adminOnly: true },
 ]
 

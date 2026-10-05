@@ -44,3 +44,23 @@ export function formatDateTime(value: string | null | undefined): string {
 export function todayInEcuador(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date())
 }
+
+/** Ahora en Ecuador, en el formato de <input type="datetime-local">: AAAA-MM-DDTHH:mm. */
+export function nowForInput(): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date())
+  const get = (type: string) => parts.find((p) => p.type === type)?.value
+  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`
+}
+
+/** Valor de <input type="datetime-local"> (hora de Ecuador) a ISO con zona. */
+export function inputToIso(value: string): string {
+  return `${value}:00-05:00`
+}

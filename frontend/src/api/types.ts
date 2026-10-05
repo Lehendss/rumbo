@@ -142,3 +142,18 @@ export type WorkOrder = {
 }
 
 export type Mechanic = { id: number; name: string }
+
+export type Trip = {
+  id: number
+  vehicle_id: number
+  plate: string
+  driver_id: number
+  driver_name: string
+  origin: string
+  destination: string
+  departed_at: string
+  arrived_at: string | null
+  start_km: number
+  end_km: number | null
+  distance_km: number | null
+}

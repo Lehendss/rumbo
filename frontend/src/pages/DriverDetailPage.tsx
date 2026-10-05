@@ -2,12 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from '../api/client'
-import type { Assignment, Driver } from '../api/types'
+import type { Assignment, Driver, Page, Trip } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { Badge } from '../components/Badge'
 import { LicenseBadge } from '../components/LicenseBadge'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyRow, Table, Td, Th } from '../components/Table'
+import { TripTable } from '../components/TripTable'
 import { Card, ErrorMessage } from '../components/ui'
 import { formatDate } from '../lib/format'
 
@@ -56,6 +57,7 @@ export function DriverDetailPage() {
         </dl>
       </Card>
       <DriverAssignments driverId={d.id} />
+      <DriverTrips driverId={d.id} />
     </div>
   )
 }
@@ -102,6 +104,21 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
     <div>
       <dt className="text-xs font-medium tracking-wide text-slate-400 uppercase">{label}</dt>
       <dd className="mt-1 text-slate-800">{children}</dd>
+    </div>
+  )
+}
+
+function DriverTrips({ driverId }: { driverId: number }) {
+  const trips = useQuery({
+    queryKey: ['trips', { driver: driverId }],
+    queryFn: () => api<Page<Trip>>('/trips', { params: { driver_id: driverId } }),
+  })
+
+  return (
+    <div>
+      <h2 className="mb-3 text-lg font-semibold">Viajes</h2>
+      <ErrorMessage error={trips.error} />
+      <TripTable trips={trips.data?.items} show="driver" />
     </div>
   )
 }
