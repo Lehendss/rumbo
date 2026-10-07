@@ -24,6 +24,7 @@ from app.models import (
     MaintenancePlan,
     MaintenanceRecord,
     OdometerReading,
+    Trip,
     User,
     Vehicle,
     WorkOrder,
@@ -403,7 +404,7 @@ def seed_drivers(db: Session, rng: random.Random, today: date) -> list[Driver]:
 
 def seed_assignments(
     db: Session, rng: random.Random, today: date, vehicles: list[Vehicle], drivers: list[Driver]
-) -> None:
+) -> list[Assignment]:
     """Un conductor por vehículo desde que se cargó la flota, con algo de historia.
 
     - Cada sede deja un vehículo sin conductor: su conductor anterior ya no trabaja aquí.
@@ -464,6 +465,7 @@ def seed_assignments(
                     Assignment(driver_id=driver.id, vehicle_id=vehicle.id, starts_on=GO_LIVE)
                 )
     db.add_all(assignments)
+    return assignments
 
 
 REPAIRS = [
@@ -596,6 +598,111 @@ def seed_work_orders(
     db.add_all(work_order for _, work_order in orders)
 
 
+# Rutas desde cada sede: (destino, km, horas de viaje, peso al sortear).
+ROUTES = {
+    "Cuenca": [
+        ("Guayaquil", 200, 4.0, 4),
+        ("Azogues", 35, 0.8, 3),
+        ("Machala", 165, 3.5, 2),
+        ("Loja", 210, 4.5, 2),
+        ("Quito", 450, 9.0, 1),
+    ],
+    "Guayaquil": [
+        ("Machala", 185, 3.0, 4),
+        ("Cuenca", 200, 4.0, 3),
+        ("Quito", 420, 8.0, 2),
+    ],
+}
+# Días entre un viaje y el siguiente: los camiones salen más seguido.
+TRIP_GAP_DAYS = {"heavy_truck": (1, 3), "light_truck": (1, 4), "van": (2, 6), "pickup": (3, 8)}
+
+
+def seed_trips(
+    db: Session,
+    rng: random.Random,
+    today: date,
+    vehicles: list[Vehicle],
+    assignments: list[Assignment],
+) -> None:
+    """Seis meses de viajes de ida y vuelta, con el conductor asignado en cada fecha.
+
+    Cuatro vehículos están en ruta ahora mismo.
+    """
+
+    def driver_on(vehicle: Vehicle, day: date) -> int | None:
+        for a in assignments:
+            if a.vehicle_id == vehicle.id and a.starts_on <= day and (a.ends_on or day) >= day:
+                return a.driver_id
+        return None
+
+    def trip(vehicle, driver_id, origin, destination, km, hours, day, hour, start_km) -> Trip:
+        departed = at_local(day, hour, rng.randint(0, 59))
+        return Trip(
+            vehicle_id=vehicle.id,
+            driver_id=driver_id,
+            origin=origin,
+            destination=destination,
+            departed_at=departed,
+            arrived_at=departed + timedelta(hours=hours * rng.uniform(0.9, 1.25)),
+            start_km=start_km,
+            end_km=start_km + km + rng.randint(-2, 6),
+            created_at=departed,
+        )
+
+    trips = []
+    on_the_road = rng.sample(
+        [v for v in vehicles if v.status == "active" and driver_on(v, today)], 4
+    )
+    for vehicle in vehicles:
+        if vehicle.status == "retired":
+            continue
+        last_day = today - timedelta(days=1)
+        if vehicle.status == "out_of_service":
+            last_day = today - timedelta(days=60)
+        elif vehicle.status == "in_shop":
+            last_day = today - timedelta(days=4)
+        routes = ROUTES[vehicle.base]
+        day = today - timedelta(days=180)
+        odometer = km_on(vehicle, day, today)
+        while day < last_day:
+            driver_id = driver_on(vehicle, day)
+            destination, km, hours, _ = rng.choices(routes, weights=[r[3] for r in routes])[0]
+            back = day if hours < 2 else day + timedelta(days=1)
+            # El odómetro solo sube: cada viaje sale de donde quedó el anterior (más el
+            # recorrido local), sin pasar del kilometraje que tiene hoy el vehículo.
+            start_km = max(km_on(vehicle, day, today), odometer + rng.randint(5, 40))
+            fits = start_km + 2 * km + 50 <= km_on(vehicle, last_day, today)
+            if not fits or back > last_day:
+                break
+            if driver_id is None or driver_on(vehicle, back) != driver_id:
+                day += timedelta(days=1)
+                continue
+            out = trip(vehicle, driver_id, vehicle.base, destination, km, hours, day, 6, start_km)
+            ret = trip(
+                vehicle, driver_id, destination, vehicle.base, km, hours, back, 14,
+                out.end_km + rng.randint(0, 15),
+            )
+            trips += [out, ret]
+            odometer = ret.end_km
+            day = back + timedelta(days=rng.randint(*TRIP_GAP_DAYS[vehicle.type]))
+
+        if vehicle in on_the_road:
+            destination, km, hours, _ = routes[0]
+            departed = utcnow() - timedelta(minutes=rng.randint(30, 150))
+            trips.append(
+                Trip(
+                    vehicle_id=vehicle.id,
+                    driver_id=driver_on(vehicle, today),
+                    origin=vehicle.base,
+                    destination=destination,
+                    departed_at=departed,
+                    start_km=vehicle.odometer_km,
+                    created_at=departed,
+                )
+            )
+    db.add_all(trips)
+
+
 def main() -> None:
     rng = random.Random(2026)
     today = local_today()
@@ -610,9 +717,10 @@ def main() -> None:
         seed_odometer_readings(db, rng, today, vehicles)
         drivers = seed_drivers(db, rng, today)
         db.flush()
-        seed_assignments(db, rng, today, vehicles, drivers)
+        assignments = seed_assignments(db, rng, today, vehicles, drivers)
         mechanics = [u for u in users if u.role == "mechanic"]
         seed_work_orders(db, rng, today, vehicles, records, mechanics)
+        seed_trips(db, rng, today, vehicles, assignments)
         db.commit()
     print(f"Datos de prueba cargados. Contraseña de los usuarios demo: {DEMO_PASSWORD}")
 
