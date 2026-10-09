@@ -6,6 +6,7 @@ import { DriverDetailPage } from './pages/DriverDetailPage'
 import { DriverFormPage } from './pages/DriverFormPage'
 import { DriversPage } from './pages/DriversPage'
 import { LoginPage } from './pages/LoginPage'
+import { TripsPage } from './pages/TripsPage'
 import { UsersPage } from './pages/UsersPage'
 import { MaintenancePage } from './pages/MaintenancePage'
 import { VehicleFormPage } from './pages/VehicleFormPage'
@@ -13,6 +14,7 @@ import { VehicleDetailPage } from './pages/VehicleDetailPage'
 import { VehicleDriversTab } from './pages/VehicleDriversTab'
 import { VehicleMaintenanceTab } from './pages/VehicleMaintenanceTab'
 import { VehicleSummaryTab } from './pages/VehicleSummaryTab'
+import { VehicleTripsTab } from './pages/VehicleTripsTab'
 import { VehicleWorkOrdersTab } from './pages/VehicleWorkOrdersTab'
 import { WorkOrderDetailPage } from './pages/WorkOrderDetailPage'
 import { WorkOrderFormPage } from './pages/WorkOrderFormPage'
@@ -40,11 +42,13 @@ export default function App() {
             <Route path="mantenimiento" element={<VehicleMaintenanceTab />} />
             <Route path="conductores" element={<VehicleDriversTab />} />
             <Route path="ordenes" element={<VehicleWorkOrdersTab />} />
+            <Route path="viajes" element={<VehicleTripsTab />} />
           </Route>
           <Route path="mantenimiento" element={<MaintenancePage />} />
           <Route path="ordenes" element={<WorkOrdersPage />} />
           <Route path="ordenes/nueva" element={<WorkOrderFormPage />} />
           <Route path="ordenes/:id" element={<WorkOrderDetailPage />} />
+          <Route path="viajes" element={<TripsPage />} />
           <Route path="conductores" element={<DriversPage />} />
           <Route path="conductores/nuevo" element={<DriverFormPage />} />
           <Route path="conductores/:id" element={<DriverDetailPage />} />

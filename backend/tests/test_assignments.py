@@ -150,3 +150,18 @@ def test_mechanic_cannot_assign(client, login, make_driver, make_vehicle):
     login(role="mechanic")
 
     assert assign(client, make_driver(), make_vehicle()).status_code == 403
+
+
+def test_on_a_handover_day_the_new_driver_is_the_one_assigned(db, make_driver, make_vehicle):
+    from app.services.assignments import assign as assign_driver
+    from app.services.assignments import assignment_on
+
+    vehicle = make_vehicle()
+    first, second = make_driver("0103456786"), make_driver("0908765431")
+    assign_driver(db, first, vehicle, date(2026, 10, 1))
+    db.commit()
+    assign_driver(db, second, vehicle, date(2026, 10, 9))
+    db.commit()
+
+    assert assignment_on(db, vehicle.id, date(2026, 10, 9)).driver_id == second.id
+    assert assignment_on(db, vehicle.id, date(2026, 10, 8)).driver_id == first.id
