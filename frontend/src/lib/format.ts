@@ -64,3 +64,21 @@ export function nowForInput(): string {
 export function inputToIso(value: string): string {
   return `${value}:00-05:00`
 }
+
+/** "1 día", "3 días". */
+export function formatDays(days: number): string {
+  return `${days} ${days === 1 ? 'día' : 'días'}`
+}
+
+/** Saludo según la hora en Ecuador. */
+export function greeting(now: Date = new Date()): string {
+  const hourFormat = new Intl.DateTimeFormat('en-US', {
+    timeZone: TIME_ZONE,
+    hour: 'numeric',
+    hourCycle: 'h23',
+  })
+  const hour = Number(hourFormat.format(now))
+  if (hour < 12) return 'Buenos días'
+  if (hour < 19) return 'Buenas tardes'
+  return 'Buenas noches'
+}

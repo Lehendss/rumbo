@@ -8,6 +8,7 @@ import { MaintenanceStatusBadge } from '../components/MaintenanceStatusBadge'
 import { NextDue } from '../components/NextDue'
 import { PageHeader } from '../components/PageHeader'
 import { Card, ErrorMessage } from '../components/ui'
+import { greeting } from '../lib/format'
 
 export function DashboardPage() {
   const { user } = useAuth()
@@ -23,7 +24,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={`Buenos días, ${user?.name.split(' ')[0]}`} />
+      <PageHeader title={`${greeting()}, ${user?.name.split(' ')[0]}`} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         {byStatus && (
