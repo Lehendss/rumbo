@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatDateTime, formatKm, formatMoney } from './format'
+import { formatDate, formatDateTime, formatDays, formatKm, formatMoney, greeting } from './format'
 
 describe('formatKm', () => {
   it('separa los miles con punto', () => {
@@ -24,5 +24,20 @@ describe('fechas en hora de Ecuador', () => {
 
   it('muestra un guion si no hay fecha', () => {
     expect(formatDate(null)).toBe('—')
+  })
+})
+
+describe('formatDays', () => {
+  it('usa singular para un día', () => {
+    expect(formatDays(1)).toBe('1 día')
+    expect(formatDays(3)).toBe('3 días')
+  })
+})
+
+describe('greeting', () => {
+  it('saluda según la hora de Ecuador', () => {
+    expect(greeting(new Date('2026-10-12T13:00:00Z'))).toBe('Buenos días')
+    expect(greeting(new Date('2026-10-12T20:00:00Z'))).toBe('Buenas tardes')
+    expect(greeting(new Date('2026-10-13T01:30:00Z'))).toBe('Buenas noches')
   })
 })
