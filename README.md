@@ -1,7 +1,17 @@
 # Rumbo
 
-Gestión de flota de **Transportes Rumbo Austral**: vehículos, mantenimiento y
-conductores de nuestras sedes de Cuenca y Guayaquil.
+Gestión de flota de **Transportes Rumbo Austral**, para nuestras sedes de Cuenca
+y Guayaquil:
+
+- **Tablero:** estado de la flota, mantenimientos por atender y vehículos sin conductor.
+- **Vehículos:** ficha con kilometraje, mantenimiento, conductores, órdenes y viajes.
+- **Mantenimiento:** planes por kilometraje o por tiempo y su historial.
+- **Órdenes de trabajo:** el trabajo del taller, de abierta a completada.
+- **Conductores:** licencias y asignación a vehículos.
+- **Viajes:** salidas y llegadas entre ciudades.
+- **Usuarios:** administrador, jefe de flota y mecánico, cada uno con sus permisos.
+
+Tecnología:
 
 - **Backend:** Python 3.12, FastAPI, SQLAlchemy 2, SQLite.
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS.
@@ -9,13 +19,14 @@ conductores de nuestras sedes de Cuenca y Guayaquil.
 ## Requisitos
 
 - [uv](https://docs.astral.sh/uv/) (instala Python 3.12 si hace falta)
-- Node.js 20 o superior
+- Node.js 22 o superior (o 20.19+)
+- `make` (opcional; abajo están los comandos sin `make`)
 
 ## Puesta en marcha
 
 ```sh
-make setup   # instala dependencias
-make dev     # levanta API y frontend
+make setup   # instala dependencias, crea la base y carga los datos de prueba
+make dev     # levanta API (puerto 8000) y frontend (puerto 5173)
 ```
 
 Abre <http://rumbo.localhost:5173> e ingresa con uno de los usuarios demo; la
@@ -46,10 +57,28 @@ npm install
 npm run dev
 ```
 
-## Tests
+## Tests y lint
 
 ```sh
-make test
+make test    # pytest y Vitest
+make lint    # ruff y oxlint
+```
+
+## Estructura
+
+```
+backend/
+  app/api/          endpoints por módulo
+  app/models/       modelos SQLAlchemy
+  app/schemas/      esquemas Pydantic
+  app/services/     reglas de negocio
+  app/maintenance.py  planes y registros de mantenimiento
+  migrations/       migraciones de Alembic
+  tests/
+frontend/
+  src/pages/        pantallas
+  src/components/   componentes compartidos
+  src/api/          cliente de la API y tipos
 ```
 
 ## Despliegue
