@@ -4,8 +4,8 @@ import { useNavigate, useParams } from 'react-router'
 import { api } from '../api/client'
 import type { Base, Vehicle, VehicleStatus, VehicleType } from '../api/types'
 import { PageHeader } from '../components/PageHeader'
-import { Button, Card, ErrorMessage, Field, Input, Select } from '../components/ui'
-import { bases, vehicleStatusLabels, vehicleTypeLabels } from '../lib/labels'
+import { Button, Card, Checkbox, ErrorMessage, Input, Loading, Select } from '../components/ui'
+import { baseOptions, toOptions, vehicleStatusLabels, vehicleTypeLabels } from '../lib/labels'
 
 type FormValues = {
   plate: string
@@ -38,7 +38,7 @@ export function VehicleFormPage() {
   })
 
   if (id !== undefined && !vehicle.data) {
-    return vehicle.error ? <ErrorMessage error={vehicle.error} /> : <p className="text-slate-500">Cargando…</p>
+    return vehicle.error ? <ErrorMessage error={vehicle.error} /> : <Loading />
   }
   return <VehicleForm vehicle={vehicle.data} />
 }
@@ -84,82 +84,63 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
   return (
     <div className="max-w-2xl">
       <PageHeader title={editing ? `Editar ${vehicle.plate}` : 'Nuevo vehículo'} />
-      <Card className="p-6">
+      <Card>
         <form onSubmit={handleSubmit} className="space-y-4">
           <ErrorMessage error={save.error} />
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Placa">
-              <Input
-                required
-                disabled={editing}
-                placeholder="ABC-1234"
-                value={form.plate}
-                onChange={(e) => set('plate', e.target.value.toUpperCase())}
-              />
-            </Field>
-            <Field label="Año">
-              <Input type="number" required value={form.year} onChange={(e) => set('year', e.target.value)} />
-            </Field>
-            <Field label="Marca">
-              <Input required value={form.make} onChange={(e) => set('make', e.target.value)} />
-            </Field>
-            <Field label="Modelo">
-              <Input required value={form.model} onChange={(e) => set('model', e.target.value)} />
-            </Field>
-            <Field label="Tipo">
-              <Select value={form.type} onChange={(e) => set('type', e.target.value as VehicleType)}>
-                {Object.entries(vehicleTypeLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Sede">
-              <Select value={form.base} onChange={(e) => set('base', e.target.value as Base)}>
-                {bases.map((base) => (
-                  <option key={base}>{base}</option>
-                ))}
-              </Select>
-            </Field>
+            <Input
+              label="Placa"
+              required
+              disabled={editing}
+              placeholder="ABC-1234"
+              value={form.plate}
+              onChange={(e) => set('plate', e.target.value.toUpperCase())}
+            />
+            <Input label="Año" type="number" required value={form.year} onChange={(e) => set('year', e.target.value)} />
+            <Input label="Marca" required value={form.make} onChange={(e) => set('make', e.target.value)} />
+            <Input label="Modelo" required value={form.model} onChange={(e) => set('model', e.target.value)} />
+            <Select
+              label="Tipo"
+              value={form.type}
+              onChange={(value) => set('type', value as VehicleType)}
+              options={toOptions(vehicleTypeLabels)}
+            />
+            <Select
+              label="Sede"
+              value={form.base}
+              onChange={(value) => set('base', value as Base)}
+              options={baseOptions}
+            />
             {!editing && (
-              <Field label="Kilometraje inicial">
-                <Input
-                  type="number"
-                  min={0}
-                  required
-                  value={form.odometer_km}
-                  onChange={(e) => set('odometer_km', e.target.value)}
-                />
-              </Field>
+              <Input
+                label="Kilometraje inicial"
+                type="number"
+                min={0}
+                required
+                value={form.odometer_km}
+                onChange={(e) => set('odometer_km', e.target.value)}
+              />
             )}
-            <Field label="Estado">
-              <Select value={form.status} onChange={(e) => set('status', e.target.value as VehicleStatus)}>
-                {Object.entries(vehicleStatusLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
+            <Select
+              label="Estado"
+              value={form.status}
+              onChange={(value) => set('status', value as VehicleStatus)}
+              options={toOptions(vehicleStatusLabels)}
+            />
           </div>
           {!editing && (
-            <label className="flex items-center gap-2 text-sm text-slate-700">
-              <input
-                type="checkbox"
-                checked={applyDefaultPlans}
-                onChange={(e) => setApplyDefaultPlans(e.target.checked)}
-                className="rounded border-slate-300"
-              />
-              Aplicar los planes de mantenimiento por defecto de este tipo de vehículo
-            </label>
+            <Checkbox
+              label="Aplicar los planes de mantenimiento por defecto de este tipo de vehículo"
+              checked={applyDefaultPlans}
+              onChange={setApplyDefaultPlans}
+            />
           )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => navigate(-1)}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={save.isPending}>
-              {save.isPending ? 'Guardando…' : 'Guardar'}
+            <Button type="submit" variant="primary" loading={save.isPending}>
+              Guardar
             </Button>
           </div>
         </form>

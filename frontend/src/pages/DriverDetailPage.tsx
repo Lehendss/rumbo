@@ -1,15 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { api } from '../api/client'
 import type { Assignment, Driver, Page, Trip } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { Badge } from '../components/Badge'
+import { DescriptionItem, DescriptionList } from '../components/DescriptionList'
 import { LicenseBadge } from '../components/LicenseBadge'
 import { PageHeader } from '../components/PageHeader'
-import { EmptyRow, Table, Td, Th } from '../components/Table'
+import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
 import { TripTable } from '../components/TripTable'
-import { Card, ErrorMessage } from '../components/ui'
+import { Card, ErrorMessage, Link, LinkButton, Loading, SectionTitle } from '../components/ui'
 import { formatDate } from '../lib/format'
 
 export function DriverDetailPage() {
@@ -21,40 +21,31 @@ export function DriverDetailPage() {
   })
 
   if (driver.error) return <ErrorMessage error={driver.error} />
-  if (!driver.data) return <p className="text-slate-500">Cargando…</p>
+  if (!driver.data) return <Loading />
   const d = driver.data
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={
-          <span className="flex items-center gap-3">
+          <>
             {d.full_name}
             {!d.active && <Badge>Inactivo</Badge>}
             <LicenseBadge driver={d} />
-          </span>
+          </>
         }
-        actions={
-          canManage && (
-            <Link
-              to={`/conductores/${d.id}/editar`}
-              className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Editar
-            </Link>
-          )
-        }
+        actions={canManage && <LinkButton href={`/conductores/${d.id}/editar`}>Editar</LinkButton>}
       />
-      <Card className="max-w-2xl p-6">
-        <dl className="grid grid-cols-2 gap-x-8 gap-y-4">
-          <Item label="Cédula">
+      <Card className="max-w-2xl">
+        <DescriptionList>
+          <DescriptionItem label="Cédula">
             <span className="font-mono">{d.cedula}</span>
-          </Item>
-          <Item label="Teléfono">{d.phone || '—'}</Item>
-          <Item label="Licencia">Tipo {d.license_type}</Item>
-          <Item label="Vence">{formatDate(d.license_expires_on)}</Item>
-          <Item label="Sede">{d.base}</Item>
-        </dl>
+          </DescriptionItem>
+          <DescriptionItem label="Teléfono">{d.phone || '—'}</DescriptionItem>
+          <DescriptionItem label="Licencia">Tipo {d.license_type}</DescriptionItem>
+          <DescriptionItem label="Vence">{formatDate(d.license_expires_on)}</DescriptionItem>
+          <DescriptionItem label="Sede">{d.base}</DescriptionItem>
+        </DescriptionList>
       </Card>
       <DriverAssignments driverId={d.id} />
       <DriverTrips driverId={d.id} />
@@ -69,41 +60,31 @@ function DriverAssignments({ driverId }: { driverId: number }) {
   })
 
   return (
-    <div>
-      <h2 className="mb-3 text-lg font-semibold">Vehículos asignados</h2>
+    <div className="space-y-3">
+      <SectionTitle>Vehículos asignados</SectionTitle>
       <ErrorMessage error={assignments.error} />
       <Table>
-        <thead>
-          <tr>
-            <Th>Placa</Th>
-            <Th>Desde</Th>
-            <Th>Hasta</Th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
+        <TableHead>
+          <Th>Placa</Th>
+          <Th>Desde</Th>
+          <Th>Hasta</Th>
+        </TableHead>
+        <TableBody>
+          {assignments.isPending && <LoadingRow colSpan={3} />}
           {assignments.data?.length === 0 && <EmptyRow colSpan={3}>Nunca tuvo un vehículo asignado.</EmptyRow>}
           {assignments.data?.map((assignment) => (
-            <tr key={assignment.id}>
+            <Tr key={assignment.id}>
               <Td>
-                <Link to={`/vehiculos/${assignment.vehicle_id}`} className="font-mono text-teal-700 hover:underline">
+                <Link href={`/vehiculos/${assignment.vehicle_id}`} className="font-mono">
                   {assignment.plate}
                 </Link>
               </Td>
               <Td>{formatDate(assignment.starts_on)}</Td>
               <Td>{assignment.ends_on ? formatDate(assignment.ends_on) : 'Vigente'}</Td>
-            </tr>
+            </Tr>
           ))}
-        </tbody>
+        </TableBody>
       </Table>
-    </div>
-  )
-}
-
-function Item({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs font-medium tracking-wide text-slate-400 uppercase">{label}</dt>
-      <dd className="mt-1 text-slate-800">{children}</dd>
     </div>
   )
 }
@@ -115,8 +96,8 @@ function DriverTrips({ driverId }: { driverId: number }) {
   })
 
   return (
-    <div>
-      <h2 className="mb-3 text-lg font-semibold">Viajes</h2>
+    <div className="space-y-3">
+      <SectionTitle>Viajes</SectionTitle>
       <ErrorMessage error={trips.error} />
       <TripTable trips={trips.data?.items} show="driver" />
     </div>

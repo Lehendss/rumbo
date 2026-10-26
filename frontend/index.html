@@ -5,9 +5,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Rumbo · Transportes Rumbo Austral</title>
+    <script>
+      // Modo claro u oscuro según el sistema, antes de pintar para que no parpadee.
+      const dark = matchMedia('(prefers-color-scheme: dark)')
+      const setMode = () => (document.documentElement.dataset.mode = dark.matches ? 'dark' : 'light')
+      setMode()
+      dark.addEventListener('change', setMode)
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- isolate: los menús y diálogos de Kumo se dibujan al final del body y deben quedar encima. -->
+    <div id="root" class="isolate"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

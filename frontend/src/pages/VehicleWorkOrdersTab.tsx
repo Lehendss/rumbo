@@ -1,10 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { WorkOrder } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { WorkOrderTable } from '../components/WorkOrderTable'
-import { ErrorMessage } from '../components/ui'
+import { ErrorMessage, LinkButton } from '../components/ui'
 import { useVehicle } from './vehicleContext'
 
 export function VehicleWorkOrdersTab() {
@@ -19,12 +18,9 @@ export function VehicleWorkOrdersTab() {
     <div className="space-y-4">
       {canManage && vehicle.status !== 'retired' && (
         <div className="flex justify-end">
-          <Link
-            to={`/ordenes/nueva?vehiculo=${vehicle.id}`}
-            className="rounded-md bg-teal-700 px-3 py-2 text-sm font-medium text-white hover:bg-teal-800"
-          >
+          <LinkButton href={`/ordenes/nueva?vehiculo=${vehicle.id}`} variant="primary">
             Nueva orden
-          </Link>
+          </LinkButton>
         </div>
       )}
       <ErrorMessage error={orders.error} />

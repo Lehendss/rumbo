@@ -1,19 +1,17 @@
+import { Badge as KumoBadge } from '@cloudflare/kumo'
 import type { ReactNode } from 'react'
 
-const tones = {
-  green: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
-  amber: 'bg-amber-50 text-amber-800 ring-amber-600/20',
-  red: 'bg-red-50 text-red-700 ring-red-600/20',
-  slate: 'bg-slate-100 text-slate-600 ring-slate-500/20',
-  blue: 'bg-sky-50 text-sky-700 ring-sky-600/20',
-}
+// Tonos por significado, no por color: así un estado se ve igual en toda la app.
+const variants = {
+  success: 'success',
+  warning: 'warning',
+  danger: 'error',
+  info: 'info',
+  neutral: 'secondary',
+} as const
 
-export type Tone = keyof typeof tones
+export type Tone = keyof typeof variants
 
-export function Badge({ tone = 'slate', children }: { tone?: Tone; children: ReactNode }) {
-  return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${tones[tone]}`}>
-      {children}
-    </span>
-  )
+export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
+  return <KumoBadge variant={variants[tone]}>{children}</KumoBadge>
 }

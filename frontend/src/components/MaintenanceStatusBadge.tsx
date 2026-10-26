@@ -3,9 +3,9 @@ import { maintenanceStatusLabels } from '../lib/labels'
 import { Badge, type Tone } from './Badge'
 
 const statusTones: Record<MaintenanceStatus, Tone> = {
-  ok: 'green',
-  due_soon: 'amber',
-  overdue: 'red',
+  ok: 'success',
+  due_soon: 'warning',
+  overdue: 'danger',
 }
 
 export function MaintenanceStatusBadge({ status }: { status: MaintenanceStatus }) {

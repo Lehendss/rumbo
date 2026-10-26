@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import type { Assignment, OdometerReading, Vehicle } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
-import { Button, Card, ErrorMessage, Input } from '../components/ui'
+import { DescriptionItem, DescriptionList } from '../components/DescriptionList'
+import { Button, Card, ErrorMessage, Input, Link, Muted } from '../components/ui'
 import { formatDate, formatDateTime, formatKm } from '../lib/format'
 import { odometerSourceLabels, vehicleTypeLabels } from '../lib/labels'
 import { useVehicle } from './vehicleContext'
@@ -19,40 +19,29 @@ export function VehicleSummaryTab() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <Card className="p-6">
-        <dl className="grid grid-cols-2 gap-x-8 gap-y-4">
-          <Item label="Placa">
+      <Card>
+        <DescriptionList>
+          <DescriptionItem label="Placa">
             <span className="font-mono">{vehicle.plate}</span>
-          </Item>
-          <Item label="Marca y modelo">
+          </DescriptionItem>
+          <DescriptionItem label="Marca y modelo">
             {vehicle.make} {vehicle.model}
-          </Item>
-          <Item label="Año">{vehicle.year}</Item>
-          <Item label="Tipo">{vehicleTypeLabels[vehicle.type]}</Item>
-          <Item label="Sede">{vehicle.base}</Item>
-          <Item label="Kilometraje">{formatKm(vehicle.odometer_km)}</Item>
-          <Item label="Conductor actual">
+          </DescriptionItem>
+          <DescriptionItem label="Año">{vehicle.year}</DescriptionItem>
+          <DescriptionItem label="Tipo">{vehicleTypeLabels[vehicle.type]}</DescriptionItem>
+          <DescriptionItem label="Sede">{vehicle.base}</DescriptionItem>
+          <DescriptionItem label="Kilometraje">{formatKm(vehicle.odometer_km)}</DescriptionItem>
+          <DescriptionItem label="Conductor actual">
             {current ? (
-              <Link to={`/conductores/${current.driver_id}`} className="text-teal-700 hover:underline">
-                {current.driver_name}
-              </Link>
+              <Link href={`/conductores/${current.driver_id}`}>{current.driver_name}</Link>
             ) : (
-              <span className="text-slate-400">Sin asignar</span>
+              <Muted>Sin asignar</Muted>
             )}
-          </Item>
-          <Item label="Registrado en Rumbo">{formatDate(vehicle.created_at)}</Item>
-        </dl>
+          </DescriptionItem>
+          <DescriptionItem label="Registrado en Rumbo">{formatDate(vehicle.created_at)}</DescriptionItem>
+        </DescriptionList>
       </Card>
       <OdometerPanel vehicle={vehicle} />
-    </div>
-  )
-}
-
-function Item({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs font-medium tracking-wide text-slate-400 uppercase">{label}</dt>
-      <dd className="mt-1 text-slate-800">{children}</dd>
     </div>
   )
 }
@@ -84,33 +73,35 @@ function OdometerPanel({ vehicle }: { vehicle: Vehicle }) {
   }
 
   return (
-    <Card className="p-6">
-      <h2 className="mb-4 font-semibold">Kilometraje</h2>
+    <Card title="Kilometraje">
       {canManage && (
         <form onSubmit={handleSubmit} className="mb-4 space-y-2">
           <ErrorMessage error={save.error} />
           <div className="flex gap-2">
-            <Input
-              type="number"
-              min={0}
-              required
-              placeholder="Lectura actual del odómetro (km)"
-              value={readingKm}
-              onChange={(e) => setReadingKm(e.target.value)}
-            />
-            <Button type="submit" disabled={save.isPending} className="shrink-0">
+            <div className="flex-1">
+              <Input
+                aria-label="Lectura actual del odómetro (km)"
+                type="number"
+                min={0}
+                required
+                placeholder="Lectura actual del odómetro (km)"
+                value={readingKm}
+                onChange={(e) => setReadingKm(e.target.value)}
+              />
+            </div>
+            <Button type="submit" variant="primary" loading={save.isPending} className="shrink-0">
               Actualizar
             </Button>
           </div>
         </form>
       )}
       <ErrorMessage error={readings.error} />
-      <ul className="divide-y divide-slate-100 text-sm">
+      <ul className="divide-y divide-kumo-hairline">
         {readings.data?.slice(0, 8).map((reading) => (
           <li key={reading.id} className="flex justify-between py-2">
-            <span className="text-slate-500">
+            <Muted>
               {formatDateTime(reading.recorded_at)} · {odometerSourceLabels[reading.source]}
-            </span>
+            </Muted>
             <span className="tabular-nums">{formatKm(reading.reading_km)}</span>
           </li>
         ))}

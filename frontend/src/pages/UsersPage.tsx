@@ -5,9 +5,11 @@ import type { Role, User } from '../api/types'
 import { useAuth } from '../auth/context'
 import { Badge } from '../components/Badge'
 import { PageHeader } from '../components/PageHeader'
-import { Table, Td, Th } from '../components/Table'
-import { Button, Card, ErrorMessage, Field, Input, Select } from '../components/ui'
-import { roleLabels } from '../lib/labels'
+import { LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
+import { Button, Card, ErrorMessage, Input, Select } from '../components/ui'
+import { roleLabels, toOptions } from '../lib/labels'
+
+const roleOptions = toOptions(roleLabels)
 
 export function UsersPage() {
   const { user: me } = useAuth()
@@ -25,47 +27,43 @@ export function UsersPage() {
       <PageHeader title="Usuarios" />
       <ErrorMessage error={users.error ?? update.error} />
       <Table>
-        <thead>
-          <tr>
-            <Th>Nombre</Th>
-            <Th>Correo</Th>
-            <Th>Rol</Th>
-            <Th>Estado</Th>
-            <Th />
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
+        <TableHead>
+          <Th>Nombre</Th>
+          <Th>Correo</Th>
+          <Th>Rol</Th>
+          <Th>Estado</Th>
+          <Th />
+        </TableHead>
+        <TableBody>
+          {users.isPending && <LoadingRow colSpan={5} />}
           {users.data?.map((user) => (
-            <tr key={user.id} className={user.active ? '' : 'text-slate-400'}>
+            <Tr key={user.id} className={user.active ? '' : 'text-kumo-subtle'}>
               <Td className="font-medium">{user.name}</Td>
               <Td>{user.email}</Td>
               <Td>
                 <Select
+                  aria-label={`Rol de ${user.name}`}
                   className="w-40"
                   value={user.role}
-                  onChange={(e) => update.mutate({ id: user.id, role: e.target.value as Role })}
-                >
-                  {Object.entries(roleLabels).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
+                  onChange={(value) => update.mutate({ id: user.id, role: value as Role })}
+                  options={roleOptions}
+                />
               </Td>
-              <Td>{user.active ? <Badge tone="green">Activo</Badge> : <Badge>Inactivo</Badge>}</Td>
+              <Td>{user.active ? <Badge tone="success">Activo</Badge> : <Badge>Inactivo</Badge>}</Td>
               <Td className="text-right">
                 {user.id !== me?.id && (
-                  <button
-                    className="text-sm text-teal-700 hover:underline"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => update.mutate({ id: user.id, active: !user.active })}
                   >
                     {user.active ? 'Desactivar' : 'Reactivar'}
-                  </button>
+                  </Button>
                 )}
               </Td>
-            </tr>
+            </Tr>
           ))}
-        </tbody>
+        </TableBody>
       </Table>
       <NewUserForm />
     </div>
@@ -95,32 +93,23 @@ function NewUserForm() {
   }
 
   return (
-    <Card className="p-6">
-      <h2 className="mb-4 text-lg font-semibold">Nuevo usuario</h2>
+    <Card title="Nuevo usuario">
       <form onSubmit={handleSubmit} className="space-y-4">
         <ErrorMessage error={create.error} />
         <div className="grid grid-cols-4 gap-4">
-          <Field label="Nombre">
-            <Input required value={name} onChange={(e) => setName(e.target.value)} />
-          </Field>
-          <Field label="Correo">
-            <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          </Field>
-          <Field label="Rol">
-            <Select value={role} onChange={(e) => setRole(e.target.value as Role)}>
-              {Object.entries(roleLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Contraseña temporal">
-            <Input required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
-          </Field>
+          <Input label="Nombre" required value={name} onChange={(e) => setName(e.target.value)} />
+          <Input label="Correo" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Select label="Rol" value={role} onChange={(value) => setRole(value as Role)} options={roleOptions} />
+          <Input
+            label="Contraseña temporal"
+            required
+            minLength={8}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
         </div>
         <div className="flex justify-end">
-          <Button type="submit" disabled={create.isPending}>
+          <Button type="submit" variant="primary" loading={create.isPending}>
             Crear usuario
           </Button>
         </div>

@@ -24,6 +24,15 @@ export const vehicleStatusLabels: Record<VehicleStatus, string> = {
 
 export const bases = ['Cuenca', 'Guayaquil'] as const
 
+export type Option = { value: string; label: string }
+
+/** Convierte un mapa de etiquetas ({ active: 'Activo' }) en opciones de un Select. */
+export function toOptions(labels: Record<string, string>): Option[] {
+  return Object.entries(labels).map(([value, label]) => ({ value, label }))
+}
+
+export const baseOptions: Option[] = bases.map((base) => ({ value: base, label: base }))
+
 export const roleLabels: Record<Role, string> = {
   admin: 'Administrador',
   fleet_manager: 'Jefe de flota',

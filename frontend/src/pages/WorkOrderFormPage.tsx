@@ -4,8 +4,8 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import type { MaintenancePlan, Mechanic, Page, Priority, Vehicle, WorkOrder } from '../api/types'
 import { PageHeader } from '../components/PageHeader'
-import { Button, Card, ErrorMessage, Field, Input, Select } from '../components/ui'
-import { priorityLabels } from '../lib/labels'
+import { Button, Card, ErrorMessage, Input, Select } from '../components/ui'
+import { priorityLabels, toOptions } from '../lib/labels'
 
 export function WorkOrderFormPage() {
   const navigate = useNavigate()
@@ -63,67 +63,61 @@ export function WorkOrderFormPage() {
   return (
     <div className="max-w-2xl">
       <PageHeader title="Nueva orden de trabajo" />
-      <Card className="p-6">
+      <Card>
         <form onSubmit={handleSubmit} className="space-y-4">
           <ErrorMessage error={save.error} />
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Vehículo">
-              <Select
-                required
-                value={vehicleId}
-                onChange={(e) => {
-                  setVehicleId(e.target.value)
-                  setPlanId('')
-                }}
-              >
-                <option value="">Elegir…</option>
-                {vehicles.data?.items.map((vehicle) => (
-                  <option key={vehicle.id} value={vehicle.id}>
-                    {vehicle.plate} · {vehicle.make} {vehicle.model}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Plan de mantenimiento (opcional)">
-              <Select value={planId} disabled={!vehicleId} onChange={(e) => choosePlan(e.target.value)}>
-                <option value="">Ninguno: reparación</option>
-                {plans.data?.map((plan) => (
-                  <option key={plan.id} value={plan.id}>
-                    {plan.kind_label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
+            <Select
+              label="Vehículo"
+              required
+              value={vehicleId}
+              onChange={(value) => {
+                setVehicleId(value)
+                setPlanId('')
+              }}
+              options={[
+                { value: '', label: 'Elegir…' },
+                ...(vehicles.data?.items.map((v) => ({
+                  value: String(v.id),
+                  label: `${v.plate} · ${v.make} ${v.model}`,
+                })) ?? []),
+              ]}
+            />
+            <Select
+              label="Plan de mantenimiento"
+              required={false}
+              value={planId}
+              disabled={!vehicleId}
+              onChange={choosePlan}
+              options={[
+                { value: '', label: 'Ninguno: reparación' },
+                ...(plans.data?.map((plan) => ({ value: String(plan.id), label: plan.kind_label })) ?? []),
+              ]}
+            />
           </div>
-          <Field label="Descripción">
-            <Input required value={description} onChange={(e) => setDescription(e.target.value)} />
-          </Field>
+          <Input label="Descripción" required value={description} onChange={(e) => setDescription(e.target.value)} />
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Prioridad">
-              <Select value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
-                {Object.entries(priorityLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Mecánico">
-              <Select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
-                <option value="">Sin asignar</option>
-                {mechanics.data?.map((mechanic) => (
-                  <option key={mechanic.id} value={mechanic.id}>
-                    {mechanic.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
+            <Select
+              label="Prioridad"
+              value={priority}
+              onChange={(value) => setPriority(value as Priority)}
+              options={toOptions(priorityLabels)}
+            />
+            <Select
+              label="Mecánico"
+              value={assigneeId}
+              onChange={setAssigneeId}
+              options={[
+                { value: '', label: 'Sin asignar' },
+                ...(mechanics.data?.map((m) => ({ value: String(m.id), label: m.name })) ?? []),
+              ]}
+            />
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => navigate(-1)}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={save.isPending}>
+            <Button type="submit" variant="primary" loading={save.isPending}>
               Abrir orden
             </Button>
           </div>

@@ -1,17 +1,21 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import type { Page, Vehicle } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { PageHeader } from '../components/PageHeader'
 import { Pagination } from '../components/Pagination'
-import { EmptyRow, Table, Td, Th } from '../components/Table'
+import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
 import { VehicleStatusBadge } from '../components/VehicleStatusBadge'
-import { ErrorMessage, Input, Select } from '../components/ui'
+import { ErrorMessage, Input, Link, LinkButton, Select } from '../components/ui'
 import { formatKm } from '../lib/format'
-import { bases, vehicleStatusLabels, vehicleTypeLabels } from '../lib/labels'
+import { baseOptions, toOptions, vehicleStatusLabels, vehicleTypeLabels } from '../lib/labels'
 
 const FILTERS = ['q', 'status', 'base', 'type'] as const
+
+const statusOptions = [{ value: '', label: 'Todos los estados' }, ...toOptions(vehicleStatusLabels)]
+const baseFilterOptions = [{ value: '', label: 'Todas las sedes' }, ...baseOptions]
+const typeOptions = [{ value: '', label: 'Todos los tipos' }, ...toOptions(vehicleTypeLabels)]
 
 export function VehiclesPage() {
   const canManage = useCanManageFleet()
@@ -45,65 +49,61 @@ export function VehiclesPage() {
         title="Vehículos"
         actions={
           canManage && (
-            <Link
-              to="/vehiculos/nuevo"
-              className="rounded-md bg-teal-700 px-3 py-2 text-sm font-medium text-white hover:bg-teal-800"
-            >
+            <LinkButton href="/vehiculos/nuevo" variant="primary">
               Nuevo vehículo
-            </Link>
+            </LinkButton>
           )
         }
       />
       <div className="mb-4 flex flex-wrap gap-3">
-        <Input
-          className="max-w-xs"
-          placeholder="Buscar por placa, marca o modelo"
-          value={filters.q}
-          onChange={(e) => setParam('q', e.target.value)}
+        <div className="w-80">
+          <Input
+            aria-label="Buscar vehículo"
+            placeholder="Buscar por placa, marca o modelo"
+            value={filters.q}
+            onChange={(e) => setParam('q', e.target.value)}
+          />
+        </div>
+        <Select
+          aria-label="Estado"
+          className="w-48"
+          value={filters.status}
+          onChange={(value) => setParam('status', value)}
+          options={statusOptions}
         />
-        <Select className="max-w-48" value={filters.status} onChange={(e) => setParam('status', e.target.value)}>
-          <option value="">Todos los estados</option>
-          {Object.entries(vehicleStatusLabels).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </Select>
-        <Select className="max-w-40" value={filters.base} onChange={(e) => setParam('base', e.target.value)}>
-          <option value="">Todas las sedes</option>
-          {bases.map((base) => (
-            <option key={base}>{base}</option>
-          ))}
-        </Select>
-        <Select className="max-w-44" value={filters.type} onChange={(e) => setParam('type', e.target.value)}>
-          <option value="">Todos los tipos</option>
-          {Object.entries(vehicleTypeLabels).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </Select>
+        <Select
+          aria-label="Sede"
+          className="w-40"
+          value={filters.base}
+          onChange={(value) => setParam('base', value)}
+          options={baseFilterOptions}
+        />
+        <Select
+          aria-label="Tipo"
+          className="w-44"
+          value={filters.type}
+          onChange={(value) => setParam('type', value)}
+          options={typeOptions}
+        />
       </div>
       <ErrorMessage error={vehicles.error} />
       <Table>
-        <thead>
-          <tr>
-            <Th>Placa</Th>
-            <Th>Vehículo</Th>
-            <Th>Año</Th>
-            <Th>Tipo</Th>
-            <Th>Sede</Th>
-            <Th className="text-right">Kilometraje</Th>
-            <Th>Estado</Th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {vehicles.isPending && <EmptyRow colSpan={7}>Cargando…</EmptyRow>}
+        <TableHead>
+          <Th>Placa</Th>
+          <Th>Vehículo</Th>
+          <Th>Año</Th>
+          <Th>Tipo</Th>
+          <Th>Sede</Th>
+          <Th className="text-right">Kilometraje</Th>
+          <Th>Estado</Th>
+        </TableHead>
+        <TableBody>
+          {vehicles.isPending && <LoadingRow colSpan={7} />}
           {vehicles.data?.items.length === 0 && <EmptyRow colSpan={7}>No hay vehículos que coincidan.</EmptyRow>}
           {vehicles.data?.items.map((vehicle) => (
-            <tr key={vehicle.id} className="hover:bg-slate-50">
+            <Tr key={vehicle.id}>
               <Td>
-                <Link to={`/vehiculos/${vehicle.id}`} className="font-mono font-medium text-teal-700 hover:underline">
+                <Link href={`/vehiculos/${vehicle.id}`} className="font-mono font-medium">
                   {vehicle.plate}
                 </Link>
               </Td>
@@ -117,9 +117,9 @@ export function VehiclesPage() {
               <Td>
                 <VehicleStatusBadge status={vehicle.status} />
               </Td>
-            </tr>
+            </Tr>
           ))}
-        </tbody>
+        </TableBody>
       </Table>
       {vehicles.data && (
         <Pagination

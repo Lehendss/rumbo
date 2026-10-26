@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { WorkOrder, WorkOrderStatus } from '../api/types'
 import { useAuth, useCanManageFleet } from '../auth/context'
 import { PageHeader } from '../components/PageHeader'
 import { WorkOrderTable } from '../components/WorkOrderTable'
-import { ErrorMessage, Select } from '../components/ui'
-import { workOrderStatusLabels } from '../lib/labels'
+import { ErrorMessage, LinkButton, Select } from '../components/ui'
+import { toOptions, workOrderStatusLabels } from '../lib/labels'
+
+const statusOptions = [{ value: '', label: 'Todos los estados' }, ...toOptions(workOrderStatusLabels)]
 
 export function WorkOrdersPage() {
   const { hasRole } = useAuth()
@@ -25,24 +26,20 @@ export function WorkOrdersPage() {
         title={hasRole('mechanic') ? 'Mis órdenes de trabajo' : 'Órdenes de trabajo'}
         actions={
           canManage && (
-            <Link
-              to="/ordenes/nueva"
-              className="rounded-md bg-teal-700 px-3 py-2 text-sm font-medium text-white hover:bg-teal-800"
-            >
+            <LinkButton href="/ordenes/nueva" variant="primary">
               Nueva orden
-            </Link>
+            </LinkButton>
           )
         }
       />
       <div className="mb-4">
-        <Select className="max-w-48" value={status} onChange={(e) => setStatus(e.target.value as WorkOrderStatus | '')}>
-          <option value="">Todos los estados</option>
-          {Object.entries(workOrderStatusLabels).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </Select>
+        <Select
+          aria-label="Estado"
+          className="w-48"
+          value={status}
+          onChange={(value) => setStatus(value as WorkOrderStatus | '')}
+          options={statusOptions}
+        />
       </div>
       <ErrorMessage error={orders.error} />
       <WorkOrderTable orders={orders.data} />

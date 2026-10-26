@@ -1,64 +1,125 @@
-import type {
-  ButtonHTMLAttributes,
-  InputHTMLAttributes,
-  ReactNode,
-  SelectHTMLAttributes,
-} from 'react'
+import {
+  Banner,
+  Checkbox as KumoCheckbox,
+  Input as KumoInput,
+  LayerCard,
+  LinkButton as KumoLinkButton,
+  Loader,
+  Select as KumoSelect,
+  Text,
+  cn,
+} from '@cloudflare/kumo'
+import { WarningCircleIcon } from '@phosphor-icons/react'
+import type { ComponentProps, ReactNode } from 'react'
+import type { Option } from '../lib/labels'
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'danger'
+// Todas las pantallas sacan los controles de aquí, no de Kumo directamente: si hay que ajustar
+// el sistema de diseño, se ajusta en un solo lugar.
+export { Button, Link } from '@cloudflare/kumo'
+
+/** Enlace con forma de botón (navega a otra pantalla). Por defecto, igual que un Button secundario. */
+export function LinkButton({ variant = 'secondary', ...props }: ComponentProps<typeof KumoLinkButton>) {
+  return <KumoLinkButton variant={variant} {...props} />
 }
 
-const buttonStyles = {
-  primary: 'bg-teal-700 text-white hover:bg-teal-800 disabled:bg-teal-700/50',
-  secondary: 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
-  danger: 'bg-red-600 text-white hover:bg-red-700',
+/** Campo de texto, número o fecha. Con `label` lleva su etiqueta; sin ella, usa `aria-label`. */
+export function Input({ className, ...props }: ComponentProps<typeof KumoInput>) {
+  return <KumoInput className={cn('w-full min-w-0', className)} {...props} />
 }
 
-export function Button({ variant = 'primary', className = '', ...props }: ButtonProps) {
+export function Checkbox({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}) {
+  return <KumoCheckbox label={label} checked={checked} onCheckedChange={(value) => onChange(value === true)} />
+}
+
+type SelectProps = {
+  options: Option[]
+  value: string
+  onChange: (value: string) => void
+  label?: string
+  'aria-label'?: string
+  required?: boolean
+  disabled?: boolean
+  className?: string
+}
+
+/** Lista desplegable. Una opción con value '' sirve para "Todos", "Elegir…" o "Sin asignar". */
+export function Select({ options, value, onChange, className, ...props }: SelectProps) {
+  // Base UI fija el input oculto (el que valida `required`) arriba a la izquierda de la ventana, y
+  // el aviso del navegador ("Completa este campo") salía ahí. Lo anclamos debajo del campo.
   return (
-    <button
-      className={`rounded-md px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed ${buttonStyles[variant]} ${className}`}
-      {...props}
-    />
-  )
-}
-
-export function Input({ className = '', ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <input
-      className={`w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:ring-1 focus:ring-teal-600 focus:outline-none ${className}`}
-      {...props}
-    />
-  )
-}
-
-export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-sm font-medium text-slate-700">{label}</span>
-      {children}
-    </label>
+    <div
+      className={cn(
+        'relative [&_input[aria-hidden=true]]:absolute! [&_input[aria-hidden=true]]:top-full! [&_input[aria-hidden=true]]:left-4!',
+        className,
+      )}
+    >
+      <KumoSelect
+        items={options}
+        value={value}
+        onValueChange={(next) => onChange((next as string | null) ?? '')}
+        className="w-full"
+        {...props}
+      />
+    </div>
   )
 }
 
 export function ErrorMessage({ error }: { error: unknown }) {
   if (!error) return null
   const message = error instanceof Error ? error.message : String(error)
-  return <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{message}</p>
+  return <Banner variant="error" icon={<WarningCircleIcon weight="fill" />} title={message} />
 }
 
-export function Select({ className = '', ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+/** Tarjeta. Con `title` lleva cabecera (y `actions` a la derecha); sin él, es una superficie simple. */
+export function Card({
+  title,
+  actions,
+  children,
+  className,
+}: {
+  title?: ReactNode
+  actions?: ReactNode
+  children: ReactNode
+  className?: string
+}) {
+  if (title === undefined) return <LayerCard className={cn('p-5', className)}>{children}</LayerCard>
   return (
-    <select
-      className={`w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:ring-1 focus:ring-teal-600 focus:outline-none ${className}`}
-      {...props}
-    />
+    <LayerCard className={className}>
+      <LayerCard.Secondary className="justify-between">
+        <h2 className="text-kumo-strong">{title}</h2>
+        {actions && <div className="flex gap-2">{actions}</div>}
+      </LayerCard.Secondary>
+      <LayerCard.Primary className="block p-5">{children}</LayerCard.Primary>
+    </LayerCard>
   )
 }
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Loading() {
   return (
-    <div className={`rounded-lg border border-slate-200 bg-white shadow-sm ${className}`}>{children}</div>
+    <div className="flex items-center gap-2 text-kumo-subtle">
+      <Loader size="sm" />
+      Cargando…
+    </div>
+  )
+}
+
+/** Texto secundario: descripciones, "Sin asignar", valores vacíos. */
+export function Muted({ children }: { children: ReactNode }) {
+  return <span className="text-kumo-subtle">{children}</span>
+}
+
+export function SectionTitle({ children }: { children: ReactNode }) {
+  return (
+    <Text variant="heading" as="h2">
+      {children}
+    </Text>
   )
 }

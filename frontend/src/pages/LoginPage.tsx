@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/context'
-import { Button, ErrorMessage, Field, Input } from '../components/ui'
+import { Button, Card, ErrorMessage, Input } from '../components/ui'
 
 export function LoginPage() {
   const { user, login } = useAuth()
@@ -31,37 +31,34 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center p-6">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm space-y-4 rounded-lg border border-slate-200 bg-white p-8 shadow-sm"
-      >
-        <div>
-          <h1 className="text-2xl font-semibold text-teal-700">Rumbo</h1>
-          <p className="text-sm text-slate-500">Transportes Rumbo Austral</p>
-        </div>
-        <ErrorMessage error={error} />
-        <Field label="Correo">
+      <Card className="w-full max-w-sm p-8">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <h1 className="text-2xl font-semibold text-kumo-strong">Rumbo</h1>
+            <p className="text-kumo-subtle">Transportes Rumbo Austral</p>
+          </div>
+          <ErrorMessage error={error} />
           <Input
+            label="Correo"
             type="email"
             autoComplete="username"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-        </Field>
-        <Field label="Contraseña">
           <Input
+            label="Contraseña"
             type="password"
             autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-        </Field>
-        <Button type="submit" disabled={submitting} className="w-full">
-          {submitting ? 'Ingresando…' : 'Ingresar'}
-        </Button>
-      </form>
+          <Button type="submit" variant="primary" loading={submitting} className="w-full justify-center">
+            Ingresar
+          </Button>
+        </form>
+      </Card>
     </div>
   )
 }
