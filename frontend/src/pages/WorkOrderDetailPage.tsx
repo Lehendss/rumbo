@@ -7,7 +7,7 @@ import { useCanManageFleet } from '../auth/context'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { DescriptionItem, DescriptionList } from '../components/DescriptionList'
 import { PageHeader } from '../components/PageHeader'
-import { PriorityBadge, WorkOrderStatusBadge } from '../components/WorkOrderBadges'
+import { PriorityLabel, WorkOrderStatusBadge } from '../components/WorkOrderBadges'
 import { Button, Card, ErrorMessage, Input, Link, Loading, Muted, Select } from '../components/ui'
 import { formatDateTime, formatMoney } from '../lib/format'
 
@@ -44,7 +44,6 @@ export function WorkOrderDetailPage() {
           <>
             <span className="font-mono">{o.code}</span>
             <WorkOrderStatusBadge status={o.status} />
-            <PriorityBadge priority={o.priority} />
           </>
         }
         actions={
@@ -80,6 +79,9 @@ export function WorkOrderDetailPage() {
             <Link href={`/vehiculos/${o.vehicle_id}`} className="font-mono">
               {o.plate}
             </Link>
+          </DescriptionItem>
+          <DescriptionItem label="Prioridad">
+            <PriorityLabel priority={o.priority} />
           </DescriptionItem>
           <DescriptionItem label="Mecánico">{o.assignee_name ?? <Muted>Sin asignar</Muted>}</DescriptionItem>
           <DescriptionItem label="Plan de mantenimiento">{o.plan_id ? 'Sí' : 'No (reparación)'}</DescriptionItem>

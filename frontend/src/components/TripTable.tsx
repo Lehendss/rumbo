@@ -37,7 +37,7 @@ export function TripTable({ trips, show = 'all' }: { trips?: Trip[]; show?: 'all
             <Td>
               {trip.origin} → {trip.destination}
             </Td>
-            <Td>{trip.arrived_at ? formatDateTime(trip.arrived_at) : <Badge tone="info">En ruta</Badge>}</Td>
+            <Td>{trip.arrived_at ? formatDateTime(trip.arrived_at) : <Badge>En ruta</Badge>}</Td>
             <Td className="text-right tabular-nums">
               {trip.distance_km === null ? '—' : formatKm(trip.distance_km)}
             </Td>
