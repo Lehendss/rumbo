@@ -40,7 +40,7 @@ export function WorkOrderDetailPage() {
   const closed = o.status === 'completed' || o.status === 'cancelled'
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title={
           <>

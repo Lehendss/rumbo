@@ -71,8 +71,11 @@ export function Layout() {
           <header className="flex h-[58px] items-center border-b border-kumo-line bg-kumo-base px-6">
             <TopbarBreadcrumbs />
           </header>
+          {/* Hasta 1280 px y centrado: en pantallas anchas las tablas no se estiran hasta perder la fila. */}
           <main className="p-6">
-            <Outlet />
+            <div className="mx-auto max-w-7xl">
+              <Outlet />
+            </div>
           </main>
         </div>
       </Sidebar.Provider>

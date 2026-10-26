@@ -29,7 +29,7 @@ export function DriverDetailPage() {
   const d = driver.data
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
         title={
           <>
@@ -40,7 +40,7 @@ export function DriverDetailPage() {
         }
         actions={canManage && <LinkButton href={`/conductores/${d.id}/editar`}>Editar</LinkButton>}
       />
-      <Card className="max-w-2xl">
+      <Card>
         <DescriptionList>
           <DescriptionItem label="Cédula">
             <span className="font-mono">{d.cedula}</span>
