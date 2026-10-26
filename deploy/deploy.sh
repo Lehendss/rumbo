@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Despliega Rumbo en el servidor: compila el frontend aquí, copia el código a
+# /opt/rumbo, instala dependencias, migra la base y reinicia el servicio.
+# La primera vez también crea el usuario y carga los datos de prueba.
+#
+#   make deploy            (o deploy/deploy.sh; SERVER=root@otra-ip para otro servidor)
+set -euo pipefail
+
+SERVER=${SERVER:-root@167.233.243.251}
+REPO=$(cd "$(dirname "$0")/.." && pwd)
+
+(cd "$REPO/frontend" && npm run build)
+
+rsync -az --delete --chown=root:root \
+  --exclude .venv --exclude __pycache__ --exclude '*.db' --exclude .env \
+  --exclude .pytest_cache --exclude .ruff_cache \
+  "$REPO/backend" "$REPO/deploy" "$SERVER:/opt/rumbo/"
+rsync -az --delete --chown=root:root "$REPO/frontend/dist" "$SERVER:/opt/rumbo/frontend/"
+
+ssh "$SERVER" bash -s <<'REMOTE'
+set -euo pipefail
+command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh
+id rumbo >/dev/null 2>&1 || useradd --system --home-dir /var/lib/rumbo --shell /usr/sbin/nologin rumbo
+install -d -o rumbo -g rumbo -m 750 /var/lib/rumbo
+
+cd /opt/rumbo/backend
+UV_PYTHON_DOWNLOADS=never uv sync --frozen --no-dev
+
+export RUMBO_DATABASE_PATH=/var/lib/rumbo/rumbo.db
+fresh=$([ -e "$RUMBO_DATABASE_PATH" ] && echo no || echo yes)
+runuser -u rumbo -- env RUMBO_DATABASE_PATH="$RUMBO_DATABASE_PATH" .venv/bin/alembic upgrade head
+if [ "$fresh" = yes ]; then
+  runuser -u rumbo -- env RUMBO_DATABASE_PATH="$RUMBO_DATABASE_PATH" .venv/bin/python -m app.seed
+fi
+
+install -m 644 /opt/rumbo/deploy/rumbo.service /etc/systemd/system/rumbo.service
+systemctl daemon-reload
+systemctl enable rumbo >/dev/null 2>&1
+systemctl restart rumbo
+
+install -m 644 /opt/rumbo/deploy/Caddyfile /etc/caddy/sites/rumbo.caddy
+caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
+systemctl reload caddy
+REMOTE
+
+echo "Listo: https://rumbo.167-233-243-251.sslip.io"

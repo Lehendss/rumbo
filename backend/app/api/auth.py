@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import SESSION_COOKIE, CurrentUser, create_session, verify_password
+from app.config import settings
 from app.db import get_db
 from app.models import User, UserSession
 from app.schemas.user import LoginIn, UserOut
@@ -20,7 +21,12 @@ def login(data: LoginIn, response: Response, db: Annotated[Session, Depends(get_
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Correo o contraseña incorrectos")
     session = create_session(db, user)
     response.set_cookie(
-        SESSION_COOKIE, session.token, httponly=True, samesite="lax", path="/"
+        SESSION_COOKIE,
+        session.token,
+        httponly=True,
+        samesite="lax",
+        path="/",
+        secure=settings.cookie_secure,
     )
     return user
 

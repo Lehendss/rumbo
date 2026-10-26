@@ -89,3 +89,9 @@ En producción corre un solo proceso: FastAPI sirve la API y el frontend compila
 make build   # compila el frontend en frontend/dist
 make start   # http://rumbo.localhost:8000
 ```
+
+`make deploy` lo publica en <https://rumbo.167-233-243-251.sslip.io>: compila el
+frontend, copia el código al servidor, migra la base y reinicia el servicio. Los
+archivos del servidor (sitio de Caddy y servicio systemd) están en `deploy/`. La
+base vive en `/var/lib/rumbo/rumbo.db`; los datos de prueba se cargan solo la
+primera vez.

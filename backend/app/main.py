@@ -50,7 +50,8 @@ if settings.frontend_dist.is_dir():
         "/assets", StaticFiles(directory=settings.frontend_dist / "assets"), name="assets"
     )
 
-    @app.get("/{path:path}", include_in_schema=False)
+    # HEAD también: algunos generadores de vistas previas de enlaces preguntan así primero.
+    @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def spa(path: str) -> FileResponse:
         if path.startswith("api/"):
             raise HTTPException(404, "No encontrado")

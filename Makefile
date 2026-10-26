@@ -3,7 +3,7 @@ WEB_PORT ?= 5173
 export RUMBO_API_PORT = $(API_PORT)
 export RUMBO_WEB_PORT = $(WEB_PORT)
 
-.PHONY: setup api web dev test lint seed build start
+.PHONY: setup api web dev test lint seed build start deploy
 
 setup:
 	cd backend && uv sync && uv run alembic upgrade head && uv run python -m app.seed
@@ -38,3 +38,7 @@ build:
 # Un solo proceso: la API sirve también el frontend compilado (make build antes).
 start:
 	cd backend && uv run uvicorn app.main:app --host 127.0.0.1 --port $(API_PORT)
+
+# Al servidor (167.233.243.251): https://rumbo.167-233-243-251.sslip.io
+deploy:
+	deploy/deploy.sh

@@ -11,6 +11,8 @@ class Settings(BaseSettings):
 
     database_path: Path = BACKEND_DIR / "rumbo.db"
     session_hours: int = 8
+    # En producción (HTTPS) la cookie de sesión solo viaja cifrada.
+    cookie_secure: bool = False
     # En desarrollo cada copia del repo se sirve en <carpeta>.localhost, así dos
     # copias no comparten cookies de sesión.
     dev_host: str = f"{REPO_DIR.name}.localhost"
