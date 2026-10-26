@@ -3,8 +3,16 @@
 @source "../node_modules/@cloudflare/kumo/dist/**/*.{js,jsx,ts,tsx}";
 @import "@cloudflare/kumo/styles/tailwind";
 @import "tailwindcss";
+/* La misma letra que el CV y fai.dog, para todo (también placas y códigos: nada de monoespaciada).
+   Se sirve desde la app, sin pedir nada a Google.
+   Ojo: con `tabular-nums`, Schibsted hace el punto y la coma tan anchos como un dígito
+   («349 .620 km»). No lo uses en kilómetros ni en dinero; sí en números sin separadores. */
+@import "@fontsource-variable/schibsted-grotesk";
 
 @theme {
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-sans);
+
   /* Los enlaces usan el mismo azul que los botones (Kumo trae otro azul para enlaces). Sale del
      color de marca, oscurecido o aclarado lo justo para leerse bien sobre el fondo de cada modo:
      el mismo matiz que el borde y el brillo de los botones principales. */

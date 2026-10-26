@@ -5,6 +5,7 @@ import { api } from '../api/client'
 import type { Assignment, Driver, Page, Trip } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { Badge } from '../components/Badge'
+import { useBreadcrumbs } from '../components/useBreadcrumbs'
 import { DescriptionItem, DescriptionList } from '../components/DescriptionList'
 import { LicenseBadge } from '../components/LicenseBadge'
 import { PageHeader } from '../components/PageHeader'
@@ -21,13 +22,14 @@ export function DriverDetailPage() {
     queryKey: ['drivers', driverId],
     queryFn: () => api<Driver>(`/drivers/${driverId}`),
   })
+  useBreadcrumbs(driver.data ? [{ label: driver.data.full_name }] : [])
 
   if (driver.error) return <ErrorMessage error={driver.error} />
   if (!driver.data) return <Loading />
   const d = driver.data
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
         title={
           <>
@@ -38,10 +40,10 @@ export function DriverDetailPage() {
         }
         actions={canManage && <LinkButton href={`/conductores/${d.id}/editar`}>Editar</LinkButton>}
       />
-      <Card className="max-w-2xl">
+      <Card>
         <DescriptionList>
           <DescriptionItem label="Cédula">
-            <span className="font-mono">{d.cedula}</span>
+            {d.cedula}
           </DescriptionItem>
           <DescriptionItem label="Teléfono">{d.phone || '—'}</DescriptionItem>
           <DescriptionItem label="Licencia">Tipo {d.license_type}</DescriptionItem>
@@ -77,7 +79,7 @@ function DriverAssignments({ driverId }: { driverId: number }) {
           {assignments.data?.map((assignment) => (
             <Tr key={assignment.id}>
               <Td>
-                <Link href={`/vehiculos/${assignment.vehicle_id}`} className="font-mono">
+                <Link href={`/vehiculos/${assignment.vehicle_id}`}>
                   {assignment.plate}
                 </Link>
               </Td>

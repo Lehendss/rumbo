@@ -3,9 +3,10 @@ import { useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import { useCanManageFleet } from '../auth/context'
 import type { MaintenanceKind, MaintenancePlan, MaintenanceRecord, Vehicle } from '../api/types'
-import { ConfirmButton } from '../components/ConfirmButton'
+import { ConfirmDialog } from '../components/ConfirmButton'
 import { MaintenanceStatusBadge } from '../components/MaintenanceStatusBadge'
 import { NextDue } from '../components/NextDue'
+import { RowAction, RowActionSeparator, RowActions } from '../components/RowActions'
 import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
 import { Button, Card, ErrorMessage, Input, SectionTitle, Select } from '../components/ui'
 import { formatDate, formatKm, formatMoney } from '../lib/format'
@@ -20,6 +21,10 @@ export function VehicleMaintenanceTab() {
   const queryClient = useQueryClient()
   const plansKey = ['maintenance', 'plans', vehicleId]
   const [recording, setRecording] = useState<MaintenancePlan | null>(null)
+  // El plan a eliminar se guarda aparte de `confirming` para que el título no se vacíe mientras el
+  // diálogo se cierra.
+  const [deleting, setDeleting] = useState<MaintenancePlan | null>(null)
+  const [confirming, setConfirming] = useState(false)
 
   const plans = useQuery({
     queryKey: plansKey,
@@ -52,7 +57,9 @@ export function VehicleMaintenanceTab() {
           <Th>Último</Th>
           <Th>Próximo</Th>
           <Th>Estado</Th>
-          <Th />
+          <Th>
+            <span className="sr-only">Acciones</span>
+          </Th>
         </TableHead>
         <TableBody>
           {plans.isPending && <LoadingRow colSpan={6} />}
@@ -69,27 +76,38 @@ export function VehicleMaintenanceTab() {
               </Td>
               <Td>{plan.status && <MaintenanceStatusBadge status={plan.status} />}</Td>
               <Td>
-                <div className="flex justify-end gap-2">
-                  <Button size="sm" variant="ghost" onClick={() => setRecording(plan)}>
-                    Registrar
-                  </Button>
+                <RowActions label={`Acciones de ${plan.kind_label}`}>
+                  <RowAction onClick={() => setRecording(plan)}>Registrar mantenimiento</RowAction>
                   {canManage && (
-                    <ConfirmButton
-                      size="sm"
-                      title={`¿Eliminar el plan «${plan.kind_label}»?`}
-                      description="Esta acción no se puede deshacer."
-                      confirmLabel="Eliminar plan"
-                      onConfirm={() => deletePlan.mutate(plan.id)}
-                    >
-                      Eliminar
-                    </ConfirmButton>
+                    <>
+                      <RowActionSeparator />
+                      <RowAction
+                        danger
+                        onClick={() => {
+                          setDeleting(plan)
+                          setConfirming(true)
+                        }}
+                      >
+                        Eliminar plan
+                      </RowAction>
+                    </>
                   )}
-                </div>
+                </RowActions>
               </Td>
             </Tr>
           ))}
         </TableBody>
       </Table>
+      {deleting && (
+        <ConfirmDialog
+          open={confirming}
+          onOpenChange={setConfirming}
+          title={`¿Eliminar el plan «${deleting.kind_label}»?`}
+          description="Esta acción no se puede deshacer."
+          confirmLabel="Eliminar plan"
+          onConfirm={() => deletePlan.mutate(deleting.id)}
+        />
+      )}
       {recording && (
         <RecordForm key={recording.id} vehicle={vehicle} plan={recording} onDone={() => setRecording(null)} />
       )}
@@ -285,9 +303,9 @@ function RecordHistory({ vehicleId }: { vehicleId: number }) {
             <Tr key={record.id}>
               <Td>{formatDate(record.performed_on)}</Td>
               <Td>{record.kind_label}</Td>
-              <Td className="text-right tabular-nums">{formatKm(record.odometer_km)}</Td>
+              <Td className="text-right">{formatKm(record.odometer_km)}</Td>
               <Td>{record.shop}</Td>
-              <Td className="text-right tabular-nums">{formatMoney(record.cost_usd)}</Td>
+              <Td className="text-right">{formatMoney(record.cost_usd)}</Td>
               <Td className="whitespace-normal text-kumo-subtle">{record.notes}</Td>
             </Tr>
           ))}

@@ -4,6 +4,7 @@ import { useParams } from 'react-router'
 import { api } from '../api/client'
 import type { Mechanic, WorkOrder } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
+import { useBreadcrumbs } from '../components/useBreadcrumbs'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { DescriptionItem, DescriptionList } from '../components/DescriptionList'
 import { PageHeader } from '../components/PageHeader'
@@ -20,6 +21,7 @@ export function WorkOrderDetailPage() {
     queryKey: ['work-orders', orderId],
     queryFn: () => api<WorkOrder>(`/work-orders/${orderId}`),
   })
+  useBreadcrumbs(order.data ? [{ label: order.data.code }] : [])
 
   const changeStatus = useMutation({
     mutationFn: (body: { to: string; odometer_km?: number }) =>
@@ -38,11 +40,11 @@ export function WorkOrderDetailPage() {
   const closed = o.status === 'completed' || o.status === 'cancelled'
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title={
           <>
-            <span className="font-mono">{o.code}</span>
+            {o.code}
             <WorkOrderStatusBadge status={o.status} />
           </>
         }
@@ -76,7 +78,7 @@ export function WorkOrderDetailPage() {
         <p className="mb-4 text-lg text-kumo-strong">{o.description}</p>
         <DescriptionList columns={3}>
           <DescriptionItem label="Vehículo">
-            <Link href={`/vehiculos/${o.vehicle_id}`} className="font-mono">
+            <Link href={`/vehiculos/${o.vehicle_id}`}>
               {o.plate}
             </Link>
           </DescriptionItem>

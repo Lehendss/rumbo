@@ -33,6 +33,9 @@ def maintenance_alerts() -> dict:
         "overdue": sum(p["status"] == maintenance.STATUS_OVERDUE for p in alerts),
         "due_soon": sum(p["status"] == maintenance.STATUS_DUE_SOON for p in alerts),
         "items": alerts[:MAINTENANCE_LIMIT],
+        # El umbral de "por vencer", para que el tablero lo explique sin repetirlo.
+        "due_soon_days": maintenance.DUE_SOON_DAYS,
+        "due_soon_km": maintenance.DUE_SOON_KM,
     }
 
 

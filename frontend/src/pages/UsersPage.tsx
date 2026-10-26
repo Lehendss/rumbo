@@ -5,6 +5,7 @@ import type { Role, User } from '../api/types'
 import { useAuth } from '../auth/context'
 import { Badge } from '../components/Badge'
 import { PageHeader } from '../components/PageHeader'
+import { RowAction, RowActions } from '../components/RowActions'
 import { LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
 import { Button, Card, ErrorMessage, Input, Select } from '../components/ui'
 import { roleLabels, toOptions } from '../lib/labels'
@@ -32,7 +33,9 @@ export function UsersPage() {
           <Th>Correo</Th>
           <Th>Rol</Th>
           <Th>Estado</Th>
-          <Th />
+          <Th>
+            <span className="sr-only">Acciones</span>
+          </Th>
         </TableHead>
         <TableBody>
           {users.isPending && <LoadingRow colSpan={5} />}
@@ -50,15 +53,13 @@ export function UsersPage() {
                 />
               </Td>
               <Td>{user.active ? <Badge tone="success">Activo</Badge> : <Badge>Inactivo</Badge>}</Td>
-              <Td className="text-right">
+              <Td>
                 {user.id !== me?.id && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => update.mutate({ id: user.id, active: !user.active })}
-                  >
-                    {user.active ? 'Desactivar' : 'Reactivar'}
-                  </Button>
+                  <RowActions label={`Acciones de ${user.name}`}>
+                    <RowAction onClick={() => update.mutate({ id: user.id, active: !user.active })}>
+                      {user.active ? 'Desactivar' : 'Reactivar'}
+                    </RowAction>
+                  </RowActions>
                 )}
               </Td>
             </Tr>

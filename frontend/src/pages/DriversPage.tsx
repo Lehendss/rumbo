@@ -8,7 +8,7 @@ import { LicenseBadge } from '../components/LicenseBadge'
 import { PageHeader } from '../components/PageHeader'
 import { PAGE_SIZE, Pagination } from '../components/Pagination'
 import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
-import { Checkbox, ErrorMessage, Input, Link, LinkButton, Select } from '../components/ui'
+import { Checkbox, ErrorMessage, Link, LinkButton, SearchInput, Select } from '../components/ui'
 import { formatDate } from '../lib/format'
 import { baseOptions } from '../lib/labels'
 
@@ -48,7 +48,7 @@ export function DriversPage() {
       />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="w-80">
-          <Input
+          <SearchInput
             aria-label="Buscar conductor"
             placeholder="Buscar por nombre o cédula"
             value={q}
@@ -85,7 +85,7 @@ export function DriversPage() {
                   {driver.last_name}, {driver.first_name}
                 </Link>
               </Td>
-              <Td className="font-mono">{driver.cedula}</Td>
+              <Td>{driver.cedula}</Td>
               <Td>{driver.phone}</Td>
               <Td>Tipo {driver.license_type}</Td>
               <Td>{formatDate(driver.license_expires_on)}</Td>

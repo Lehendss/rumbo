@@ -3,6 +3,7 @@ import { Outlet, useParams } from 'react-router'
 import { api } from '../api/client'
 import type { Vehicle } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
+import { useBreadcrumbs } from '../components/useBreadcrumbs'
 import { PageHeader } from '../components/PageHeader'
 import { Tabs } from '../components/Tabs'
 import { VehicleStatusBadge } from '../components/VehicleStatusBadge'
@@ -15,6 +16,7 @@ export function VehicleDetailPage() {
     queryKey: ['vehicles', vehicleId],
     queryFn: () => api<Vehicle>(`/vehicles/${vehicleId}`),
   })
+  useBreadcrumbs(vehicle.data ? [{ label: vehicle.data.plate }] : [])
 
   if (vehicle.error) return <ErrorMessage error={vehicle.error} />
   if (!vehicle.data) return <Loading />
@@ -25,7 +27,7 @@ export function VehicleDetailPage() {
       <PageHeader
         title={
           <>
-            <span className="font-mono">{vehicle.data.plate}</span>
+            {vehicle.data.plate}
             <span className="text-lg font-normal text-kumo-subtle">
               {vehicle.data.make} {vehicle.data.model}
             </span>

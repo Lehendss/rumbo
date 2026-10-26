@@ -3,8 +3,9 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import type { MaintenancePlan, Mechanic, Page, Priority, Vehicle, WorkOrder } from '../api/types'
-import { PageHeader } from '../components/PageHeader'
-import { Button, Card, ErrorMessage, Input, Select } from '../components/ui'
+import { useBreadcrumbs } from '../components/useBreadcrumbs'
+import { FormPage } from '../components/FormPage'
+import { Button, ErrorMessage, Input, Select } from '../components/ui'
 import { priorityLabels, toOptions } from '../lib/labels'
 
 export function WorkOrderFormPage() {
@@ -16,6 +17,7 @@ export function WorkOrderFormPage() {
   const [description, setDescription] = useState('')
   const [priority, setPriority] = useState<Priority>('medium')
   const [assigneeId, setAssigneeId] = useState('')
+  useBreadcrumbs([{ label: 'Nueva orden' }])
 
   const vehicles = useQuery({
     queryKey: ['vehicles', 'list', 'all'],
@@ -49,6 +51,13 @@ export function WorkOrderFormPage() {
     },
   })
 
+  // Si se llegó desde la ficha de un vehículo, se vuelve a ella.
+  const fromVehicle = searchParams.get('vehiculo')
+  const fromPlate = vehicles.data?.items.find((v) => String(v.id) === fromVehicle)?.plate
+  const back = fromVehicle
+    ? { href: `/vehiculos/${fromVehicle}/ordenes`, label: fromPlate ?? 'Vehículo' }
+    : { href: '/ordenes', label: 'Órdenes de trabajo' }
+
   function choosePlan(id: string) {
     setPlanId(id)
     const plan = plans.data?.find((p) => String(p.id) === id)
@@ -61,68 +70,65 @@ export function WorkOrderFormPage() {
   }
 
   return (
-    <div className="max-w-2xl">
-      <PageHeader title="Nueva orden de trabajo" />
-      <Card>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <ErrorMessage error={save.error} />
-          <div className="grid grid-cols-2 gap-4">
-            <Select
-              label="Vehículo"
-              required
-              value={vehicleId}
-              onChange={(value) => {
-                setVehicleId(value)
-                setPlanId('')
-              }}
-              options={[
-                { value: '', label: 'Elegir…' },
-                ...(vehicles.data?.items.map((v) => ({
-                  value: String(v.id),
-                  label: `${v.plate} · ${v.make} ${v.model}`,
-                })) ?? []),
-              ]}
-            />
-            <Select
-              label="Plan de mantenimiento"
-              required={false}
-              value={planId}
-              disabled={!vehicleId}
-              onChange={choosePlan}
-              options={[
-                { value: '', label: 'Ninguno: reparación' },
-                ...(plans.data?.map((plan) => ({ value: String(plan.id), label: plan.kind_label })) ?? []),
-              ]}
-            />
-          </div>
-          <Input label="Descripción" required value={description} onChange={(e) => setDescription(e.target.value)} />
-          <div className="grid grid-cols-2 gap-4">
-            <Select
-              label="Prioridad"
-              value={priority}
-              onChange={(value) => setPriority(value as Priority)}
-              options={toOptions(priorityLabels)}
-            />
-            <Select
-              label="Mecánico"
-              value={assigneeId}
-              onChange={setAssigneeId}
-              options={[
-                { value: '', label: 'Sin asignar' },
-                ...(mechanics.data?.map((m) => ({ value: String(m.id), label: m.name })) ?? []),
-              ]}
-            />
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={() => navigate(-1)}>
-              Cancelar
-            </Button>
-            <Button type="submit" variant="primary" loading={save.isPending}>
-              Abrir orden
-            </Button>
-          </div>
-        </form>
-      </Card>
-    </div>
+    <FormPage back={back} title="Nueva orden de trabajo">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <ErrorMessage error={save.error} />
+        <div className="grid grid-cols-2 gap-4">
+          <Select
+            label="Vehículo"
+            required
+            value={vehicleId}
+            onChange={(value) => {
+              setVehicleId(value)
+              setPlanId('')
+            }}
+            options={[
+              { value: '', label: 'Elegir…' },
+              ...(vehicles.data?.items.map((v) => ({
+                value: String(v.id),
+                label: `${v.plate} · ${v.make} ${v.model}`,
+              })) ?? []),
+            ]}
+          />
+          <Select
+            label="Plan de mantenimiento"
+            required={false}
+            value={planId}
+            disabled={!vehicleId}
+            onChange={choosePlan}
+            options={[
+              { value: '', label: 'Ninguno: reparación' },
+              ...(plans.data?.map((plan) => ({ value: String(plan.id), label: plan.kind_label })) ?? []),
+            ]}
+          />
+        </div>
+        <Input label="Descripción" required value={description} onChange={(e) => setDescription(e.target.value)} />
+        <div className="grid grid-cols-2 gap-4">
+          <Select
+            label="Prioridad"
+            value={priority}
+            onChange={(value) => setPriority(value as Priority)}
+            options={toOptions(priorityLabels)}
+          />
+          <Select
+            label="Mecánico"
+            value={assigneeId}
+            onChange={setAssigneeId}
+            options={[
+              { value: '', label: 'Sin asignar' },
+              ...(mechanics.data?.map((m) => ({ value: String(m.id), label: m.name })) ?? []),
+            ]}
+          />
+        </div>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={() => navigate(-1)}>
+            Cancelar
+          </Button>
+          <Button type="submit" variant="primary" loading={save.isPending}>
+            Abrir orden
+          </Button>
+        </div>
+      </form>
+    </FormPage>
   )
 }

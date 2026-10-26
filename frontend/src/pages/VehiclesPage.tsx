@@ -7,7 +7,7 @@ import { PageHeader } from '../components/PageHeader'
 import { PAGE_SIZE, Pagination } from '../components/Pagination'
 import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
 import { VehicleStatusBadge } from '../components/VehicleStatusBadge'
-import { ErrorMessage, Input, Link, LinkButton, Select } from '../components/ui'
+import { ErrorMessage, Link, LinkButton, SearchInput, Select } from '../components/ui'
 import { formatKm } from '../lib/format'
 import { baseOptions, toOptions, vehicleStatusLabels, vehicleTypeLabels } from '../lib/labels'
 
@@ -57,7 +57,7 @@ export function VehiclesPage() {
       />
       <div className="mb-4 flex flex-wrap gap-3">
         <div className="w-80">
-          <Input
+          <SearchInput
             aria-label="Buscar vehículo"
             placeholder="Buscar por placa, marca o modelo"
             value={filters.q}
@@ -103,7 +103,7 @@ export function VehiclesPage() {
           {vehicles.data?.items.map((vehicle) => (
             <Tr key={vehicle.id}>
               <Td>
-                <Link href={`/vehiculos/${vehicle.id}`} className="font-mono font-medium">
+                <Link href={`/vehiculos/${vehicle.id}`} className="font-medium">
                   {vehicle.plate}
                 </Link>
               </Td>
@@ -113,7 +113,7 @@ export function VehiclesPage() {
               <Td>{vehicle.year}</Td>
               <Td>{vehicleTypeLabels[vehicle.type]}</Td>
               <Td>{vehicle.base}</Td>
-              <Td className="text-right tabular-nums">{formatKm(vehicle.odometer_km)}</Td>
+              <Td className="text-right">{formatKm(vehicle.odometer_km)}</Td>
               <Td>
                 <VehicleStatusBadge status={vehicle.status} />
               </Td>
