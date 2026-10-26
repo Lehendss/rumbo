@@ -4,6 +4,7 @@ import { useParams } from 'react-router'
 import { api } from '../api/client'
 import type { Mechanic, WorkOrder } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
+import { useBreadcrumbs } from '../components/useBreadcrumbs'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { DescriptionItem, DescriptionList } from '../components/DescriptionList'
 import { PageHeader } from '../components/PageHeader'
@@ -20,6 +21,7 @@ export function WorkOrderDetailPage() {
     queryKey: ['work-orders', orderId],
     queryFn: () => api<WorkOrder>(`/work-orders/${orderId}`),
   })
+  useBreadcrumbs(order.data ? [{ label: order.data.code }] : [])
 
   const changeStatus = useMutation({
     mutationFn: (body: { to: string; odometer_km?: number }) =>

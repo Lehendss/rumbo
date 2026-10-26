@@ -5,6 +5,7 @@ import { api } from '../api/client'
 import type { Assignment, Driver, Page, Trip } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { Badge } from '../components/Badge'
+import { useBreadcrumbs } from '../components/useBreadcrumbs'
 import { DescriptionItem, DescriptionList } from '../components/DescriptionList'
 import { LicenseBadge } from '../components/LicenseBadge'
 import { PageHeader } from '../components/PageHeader'
@@ -21,6 +22,7 @@ export function DriverDetailPage() {
     queryKey: ['drivers', driverId],
     queryFn: () => api<Driver>(`/drivers/${driverId}`),
   })
+  useBreadcrumbs(driver.data ? [{ label: driver.data.full_name }] : [])
 
   if (driver.error) return <ErrorMessage error={driver.error} />
   if (!driver.data) return <Loading />

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { api } from '../api/client'
 import type { Base, Driver, LicenseType } from '../api/types'
+import { useBreadcrumbs } from '../components/useBreadcrumbs'
 import { PageHeader } from '../components/PageHeader'
 import { Button, Card, Checkbox, ErrorMessage, Input, Loading, Select } from '../components/ui'
 import { baseOptions } from '../lib/labels'
@@ -45,6 +46,11 @@ export function DriverFormPage() {
 function DriverForm({ driver }: { driver?: Driver }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  useBreadcrumbs(
+    driver
+      ? [{ label: driver.full_name, href: `/conductores/${driver.id}` }, { label: 'Editar' }]
+      : [{ label: 'Nuevo conductor' }],
+  )
   const [form, setForm] = useState<FormValues>(() => {
     if (!driver) return emptyForm
     const { first_name, last_name, cedula, phone, license_type, license_expires_on, base, active } = driver

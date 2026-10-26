@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import type { MaintenancePlan, Mechanic, Page, Priority, Vehicle, WorkOrder } from '../api/types'
+import { useBreadcrumbs } from '../components/useBreadcrumbs'
 import { PageHeader } from '../components/PageHeader'
 import { Button, Card, ErrorMessage, Input, Select } from '../components/ui'
 import { priorityLabels, toOptions } from '../lib/labels'
@@ -16,6 +17,7 @@ export function WorkOrderFormPage() {
   const [description, setDescription] = useState('')
   const [priority, setPriority] = useState<Priority>('medium')
   const [assigneeId, setAssigneeId] = useState('')
+  useBreadcrumbs([{ label: 'Nueva orden' }])
 
   const vehicles = useQuery({
     queryKey: ['vehicles', 'list', 'all'],

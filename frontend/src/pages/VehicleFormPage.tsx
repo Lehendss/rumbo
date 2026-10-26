@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { api } from '../api/client'
 import type { Base, Vehicle, VehicleStatus, VehicleType } from '../api/types'
+import { useBreadcrumbs } from '../components/useBreadcrumbs'
 import { PageHeader } from '../components/PageHeader'
 import { Button, Card, Checkbox, ErrorMessage, Input, Loading, Select } from '../components/ui'
 import { baseOptions, toOptions, vehicleStatusLabels, vehicleTypeLabels } from '../lib/labels'
@@ -47,6 +48,11 @@ function VehicleForm({ vehicle }: { vehicle?: Vehicle }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const editing = vehicle !== undefined
+  useBreadcrumbs(
+    vehicle
+      ? [{ label: vehicle.plate, href: `/vehiculos/${vehicle.id}` }, { label: 'Editar' }]
+      : [{ label: 'Nuevo vehículo' }],
+  )
   const [applyDefaultPlans, setApplyDefaultPlans] = useState(true)
   const [form, setForm] = useState<FormValues>(
     vehicle ? toFormValues(vehicle) : emptyForm,
