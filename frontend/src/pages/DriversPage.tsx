@@ -85,7 +85,7 @@ export function DriversPage() {
                   {driver.last_name}, {driver.first_name}
                 </Link>
               </Td>
-              <Td className="font-mono">{driver.cedula}</Td>
+              <Td>{driver.cedula}</Td>
               <Td>{driver.phone}</Td>
               <Td>Tipo {driver.license_type}</Td>
               <Td>{formatDate(driver.license_expires_on)}</Td>

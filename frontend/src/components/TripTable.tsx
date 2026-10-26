@@ -24,7 +24,7 @@ export function TripTable({ trips, show = 'all' }: { trips?: Trip[]; show?: 'all
             <Td>{formatDateTime(trip.departed_at)}</Td>
             {show !== 'vehicle' && (
               <Td>
-                <Link href={`/vehiculos/${trip.vehicle_id}`} className="font-mono">
+                <Link href={`/vehiculos/${trip.vehicle_id}`}>
                   {trip.plate}
                 </Link>
               </Td>

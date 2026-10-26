@@ -3,30 +3,15 @@
 @source "../node_modules/@cloudflare/kumo/dist/**/*.{js,jsx,ts,tsx}";
 @import "@cloudflare/kumo/styles/tailwind";
 @import "tailwindcss";
-/* Las mismas letras que el CV y fai.dog: Schibsted Grotesk para el texto y Lyth Mono para placas y
-   códigos. Se sirven desde la app, sin pedir nada a Google.
+/* La misma letra que el CV y fai.dog, para todo (también placas y códigos: nada de monoespaciada).
+   Se sirve desde la app, sin pedir nada a Google.
    Ojo: con `tabular-nums`, Schibsted hace el punto y la coma tan anchos como un dígito
    («349 .620 km»). No lo uses en kilómetros ni en dinero; sí en números sin separadores. */
 @import "@fontsource-variable/schibsted-grotesk";
 
-@font-face {
-  font-family: "Lyth Mono";
-  font-weight: 400;
-  font-display: swap;
-  /* Solo latín (pyftsubset): el original pesa 2 MB. Licencia en public/fonts/OFL-LythMono.txt. */
-  src: url("/fonts/LythMono-Regular.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Lyth Mono";
-  font-weight: 500;
-  font-display: swap;
-  src: url("/fonts/LythMono-Medium.woff2") format("woff2");
-}
-
 @theme {
   --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Lyth Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: var(--font-sans);
 
   /* Los enlaces usan el mismo azul que los botones (Kumo trae otro azul para enlaces). Sale del
      color de marca, oscurecido o aclarado lo justo para leerse bien sobre el fondo de cada modo:

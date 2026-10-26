@@ -164,7 +164,7 @@ function OpenTripCard({ trip, canClose }: { trip: Trip; canClose: boolean }) {
     <Card
       title={
         <>
-          <span className="font-mono">{trip.plate}</span> · {trip.origin} → {trip.destination}
+          {trip.plate} · {trip.origin} → {trip.destination}
         </>
       }
       actions={<span className="font-normal">{trip.driver_name}</span>}

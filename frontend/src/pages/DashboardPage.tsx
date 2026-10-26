@@ -65,7 +65,7 @@ export function DashboardPage() {
               {maintenance.items.map((plan) => (
                 <li key={plan.id} className="flex items-center justify-between gap-4 py-2">
                   <div>
-                    <Link href={`/vehiculos/${plan.vehicle_id}/mantenimiento`} className="font-mono font-medium">
+                    <Link href={`/vehiculos/${plan.vehicle_id}/mantenimiento`} className="font-medium">
                       {plan.plate}
                     </Link>
                     <span className="ml-2">{plan.kind_label}</span>
@@ -88,7 +88,7 @@ export function DashboardPage() {
               <ul className="divide-y divide-kumo-hairline">
                 {withoutDriver.map((vehicle) => (
                   <li key={vehicle.id} className="py-2">
-                    <Link href={`/vehiculos/${vehicle.id}/conductores`} className="font-mono font-medium">
+                    <Link href={`/vehiculos/${vehicle.id}/conductores`} className="font-medium">
                       {vehicle.plate}
                     </Link>
                     <span className="ml-2">

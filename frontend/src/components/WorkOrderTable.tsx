@@ -24,13 +24,13 @@ export function WorkOrderTable({ orders, showPlate = true }: { orders?: WorkOrde
         {orders?.map((order) => (
           <Tr key={order.id}>
             <Td>
-              <Link href={`/ordenes/${order.id}`} className="font-mono">
+              <Link href={`/ordenes/${order.id}`}>
                 {order.code}
               </Link>
             </Td>
             {showPlate && (
               <Td>
-                <Link href={`/vehiculos/${order.vehicle_id}`} variant="current" className="font-mono">
+                <Link href={`/vehiculos/${order.vehicle_id}`} variant="current">
                   {order.plate}
                 </Link>
               </Td>

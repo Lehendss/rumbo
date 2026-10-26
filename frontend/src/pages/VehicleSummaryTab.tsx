@@ -22,7 +22,7 @@ export function VehicleSummaryTab() {
       <Card>
         <DescriptionList>
           <DescriptionItem label="Placa">
-            <span className="font-mono">{vehicle.plate}</span>
+            {vehicle.plate}
           </DescriptionItem>
           <DescriptionItem label="Marca y modelo">
             {vehicle.make} {vehicle.model}
@@ -102,7 +102,7 @@ function OdometerPanel({ vehicle }: { vehicle: Vehicle }) {
             <Muted>
               {formatDateTime(reading.recorded_at)} · {odometerSourceLabels[reading.source]}
             </Muted>
-            <span>{formatKm(reading.reading_km)}</span>
+            {formatKm(reading.reading_km)}
           </li>
         ))}
       </ul>

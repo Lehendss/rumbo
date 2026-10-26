@@ -103,7 +103,7 @@ export function VehiclesPage() {
           {vehicles.data?.items.map((vehicle) => (
             <Tr key={vehicle.id}>
               <Td>
-                <Link href={`/vehiculos/${vehicle.id}`} className="font-mono font-medium">
+                <Link href={`/vehiculos/${vehicle.id}`} className="font-medium">
                   {vehicle.plate}
                 </Link>
               </Td>

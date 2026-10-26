@@ -27,7 +27,7 @@ export function VehicleDetailPage() {
       <PageHeader
         title={
           <>
-            <span className="font-mono">{vehicle.data.plate}</span>
+            {vehicle.data.plate}
             <span className="text-lg font-normal text-kumo-subtle">
               {vehicle.data.make} {vehicle.data.model}
             </span>

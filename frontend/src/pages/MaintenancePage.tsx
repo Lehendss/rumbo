@@ -64,7 +64,7 @@ export function MaintenancePage() {
           {plans.data?.items.map((plan) => (
             <Tr key={plan.id}>
               <Td>
-                <Link href={`/vehiculos/${plan.vehicle_id}/mantenimiento`} className="font-mono font-medium">
+                <Link href={`/vehiculos/${plan.vehicle_id}/mantenimiento`} className="font-medium">
                   {plan.plate}
                 </Link>
               </Td>

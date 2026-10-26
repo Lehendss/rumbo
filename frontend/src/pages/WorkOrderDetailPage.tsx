@@ -44,7 +44,7 @@ export function WorkOrderDetailPage() {
       <PageHeader
         title={
           <>
-            <span className="font-mono">{o.code}</span>
+            {o.code}
             <WorkOrderStatusBadge status={o.status} />
           </>
         }
@@ -78,7 +78,7 @@ export function WorkOrderDetailPage() {
         <p className="mb-4 text-lg text-kumo-strong">{o.description}</p>
         <DescriptionList columns={3}>
           <DescriptionItem label="Vehículo">
-            <Link href={`/vehiculos/${o.vehicle_id}`} className="font-mono">
+            <Link href={`/vehiculos/${o.vehicle_id}`}>
               {o.plate}
             </Link>
           </DescriptionItem>

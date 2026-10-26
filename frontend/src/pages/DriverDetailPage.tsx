@@ -43,7 +43,7 @@ export function DriverDetailPage() {
       <Card>
         <DescriptionList>
           <DescriptionItem label="Cédula">
-            <span className="font-mono">{d.cedula}</span>
+            {d.cedula}
           </DescriptionItem>
           <DescriptionItem label="Teléfono">{d.phone || '—'}</DescriptionItem>
           <DescriptionItem label="Licencia">Tipo {d.license_type}</DescriptionItem>
@@ -79,7 +79,7 @@ function DriverAssignments({ driverId }: { driverId: number }) {
           {assignments.data?.map((assignment) => (
             <Tr key={assignment.id}>
               <Td>
-                <Link href={`/vehiculos/${assignment.vehicle_id}`} className="font-mono">
+                <Link href={`/vehiculos/${assignment.vehicle_id}`}>
                   {assignment.plate}
                 </Link>
               </Td>
