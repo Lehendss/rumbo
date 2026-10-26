@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useParams } from 'react-router'
 import { api } from '../api/client'
 import type { Assignment, Driver, Page, Trip } from '../api/types'
@@ -7,6 +8,7 @@ import { Badge } from '../components/Badge'
 import { DescriptionItem, DescriptionList } from '../components/DescriptionList'
 import { LicenseBadge } from '../components/LicenseBadge'
 import { PageHeader } from '../components/PageHeader'
+import { PAGE_SIZE, Pagination } from '../components/Pagination'
 import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
 import { TripTable } from '../components/TripTable'
 import { Card, ErrorMessage, Link, LinkButton, Loading, SectionTitle } from '../components/ui'
@@ -90,16 +92,21 @@ function DriverAssignments({ driverId }: { driverId: number }) {
 }
 
 function DriverTrips({ driverId }: { driverId: number }) {
+  const [page, setPage] = useState(1)
   const trips = useQuery({
-    queryKey: ['trips', { driver: driverId }],
-    queryFn: () => api<Page<Trip>>('/trips', { params: { driver_id: driverId } }),
+    queryKey: ['trips', { driver: driverId }, page],
+    queryFn: () => api<Page<Trip>>('/trips', { params: { driver_id: driverId, page, page_size: PAGE_SIZE } }),
+    placeholderData: keepPreviousData,
   })
 
   return (
     <div className="space-y-3">
       <SectionTitle>Viajes</SectionTitle>
       <ErrorMessage error={trips.error} />
-      <TripTable trips={trips.data?.items} show="driver" />
+      <div>
+        <TripTable trips={trips.data?.items} show="driver" />
+        <Pagination data={trips.data} onChange={setPage} />
+      </div>
     </div>
   )
 }

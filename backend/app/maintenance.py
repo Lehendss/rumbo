@@ -10,7 +10,7 @@ import datetime
 import logging
 import sqlite3
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from app.auth import current_user, require_role
 from app.config import settings
@@ -361,7 +361,13 @@ async def vehicle_plans(vehicle_id: int, user=Depends(current_user)):
 
 
 @router.get("/plans")
-async def fleet_plans(q: str = None, status: str = None, user=Depends(current_user)):
+async def fleet_plans(
+    q: str = None,
+    status: str = None,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(10, ge=1, le=100),
+    user=Depends(current_user),
+):
     """Mantenimientos de toda la flota, del mas urgente al menos urgente."""
     repo = MaintenanceRepository()
     try:
@@ -372,7 +378,14 @@ async def fleet_plans(q: str = None, status: str = None, user=Depends(current_us
                 continue
             plans.append(plan)
         plans.sort(key=urgency)
-        return plans
+        # El estado se calcula aquí y no en SQL: se pagina después de filtrar y ordenar.
+        start = (page - 1) * page_size
+        return {
+            "items": plans[start : start + page_size],
+            "total": len(plans),
+            "page": page,
+            "page_size": page_size,
+        }
     finally:
         repo.close()
 

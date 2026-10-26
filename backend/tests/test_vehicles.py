@@ -96,12 +96,12 @@ def test_pagination(client, logged_in):
         client.post("/api/vehicles", json={**VEHICLE, "plate": f"ABC-{1000 + n}"})
 
     first = client.get("/api/vehicles").json()
-    second = client.get("/api/vehicles", params={"page": 2}).json()
+    last = client.get("/api/vehicles", params={"page": 3}).json()
 
     assert first["total"] == 25
-    assert len(first["items"]) == 20
-    assert len(second["items"]) == 5
-    assert second["items"][0]["plate"] == "ABC-1020"
+    assert len(first["items"]) == 10
+    assert len(last["items"]) == 5
+    assert last["items"][0]["plate"] == "ABC-1020"
 
 
 def test_vehicles_require_a_session(client):

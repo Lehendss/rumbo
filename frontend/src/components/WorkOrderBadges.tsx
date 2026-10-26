@@ -3,22 +3,18 @@ import { priorityLabels, workOrderStatusLabels } from '../lib/labels'
 import { Badge, type Tone } from './Badge'
 
 const statusTones: Record<WorkOrderStatus, Tone> = {
-  open: 'info',
+  open: 'neutral',
   in_progress: 'warning',
   completed: 'success',
   cancelled: 'neutral',
-}
-
-const priorityTones: Record<Priority, Tone> = {
-  low: 'neutral',
-  medium: 'info',
-  high: 'danger',
 }
 
 export function WorkOrderStatusBadge({ status }: { status: WorkOrderStatus }) {
   return <Badge tone={statusTones[status]}>{workOrderStatusLabels[status]}</Badge>
 }
 
-export function PriorityBadge({ priority }: { priority: Priority }) {
-  return <Badge tone={priorityTones[priority]}>{priorityLabels[priority]}</Badge>
+/** La prioridad va como texto; solo la alta se destaca. */
+export function PriorityLabel({ priority }: { priority: Priority }) {
+  if (priority === 'high') return <span className="font-medium text-kumo-danger">{priorityLabels[priority]}</span>
+  return <>{priorityLabels[priority]}</>
 }

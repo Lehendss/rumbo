@@ -4,6 +4,16 @@
 @import "@cloudflare/kumo/styles/tailwind";
 @import "tailwindcss";
 
+@theme {
+  /* Los enlaces usan el mismo azul que los botones (Kumo trae otro azul para enlaces). Sale del
+     color de marca, oscurecido o aclarado lo justo para leerse bien sobre el fondo de cada modo:
+     el mismo matiz que el borde y el brillo de los botones principales. */
+  --text-color-kumo-link: light-dark(
+    color-mix(in oklch, var(--color-kumo-brand), black 10%),
+    color-mix(in oklch, var(--color-kumo-brand), white 30%)
+  );
+}
+
 body {
   @apply bg-kumo-canvas text-kumo-default antialiased;
 }

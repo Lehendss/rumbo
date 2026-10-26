@@ -1,9 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api/client'
-import type { WorkOrder, WorkOrderStatus } from '../api/types'
+import type { Page, WorkOrder, WorkOrderStatus } from '../api/types'
 import { useAuth, useCanManageFleet } from '../auth/context'
 import { PageHeader } from '../components/PageHeader'
+import { PAGE_SIZE, Pagination } from '../components/Pagination'
 import { WorkOrderTable } from '../components/WorkOrderTable'
 import { ErrorMessage, LinkButton, Select } from '../components/ui'
 import { toOptions, workOrderStatusLabels } from '../lib/labels'
@@ -14,10 +15,12 @@ export function WorkOrdersPage() {
   const { hasRole } = useAuth()
   const canManage = useCanManageFleet()
   const [status, setStatus] = useState<WorkOrderStatus | ''>('')
+  const [page, setPage] = useState(1)
 
   const orders = useQuery({
-    queryKey: ['work-orders', 'list', status],
-    queryFn: () => api<WorkOrder[]>('/work-orders', { params: { status } }),
+    queryKey: ['work-orders', 'list', status, page],
+    queryFn: () => api<Page<WorkOrder>>('/work-orders', { params: { status, page, page_size: PAGE_SIZE } }),
+    placeholderData: keepPreviousData,
   })
 
   return (
@@ -37,12 +40,16 @@ export function WorkOrdersPage() {
           aria-label="Estado"
           className="w-48"
           value={status}
-          onChange={(value) => setStatus(value as WorkOrderStatus | '')}
+          onChange={(value) => {
+            setStatus(value as WorkOrderStatus | '')
+            setPage(1)
+          }}
           options={statusOptions}
         />
       </div>
       <ErrorMessage error={orders.error} />
-      <WorkOrderTable orders={orders.data} />
+      <WorkOrderTable orders={orders.data?.items} />
+      <Pagination data={orders.data} onChange={setPage} />
     </div>
   )
 }

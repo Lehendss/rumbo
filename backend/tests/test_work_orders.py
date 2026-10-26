@@ -68,10 +68,22 @@ def test_mechanic_only_sees_their_orders(client, login, vehicle, mechanic, make_
     client.cookies.clear()
     client.post("/api/auth/login", json={"email": "taller@rumbo.ec", "password": PASSWORD})
 
-    listed = client.get("/api/work-orders").json()
+    listed = client.get("/api/work-orders").json()["items"]
 
     assert [o["id"] for o in listed] == [mine["id"]]
     assert client.get(f"/api/work-orders/{theirs['id']}").status_code == 404
+
+
+def test_list_is_paginated_newest_first(client, login, vehicle):
+    login("jefe@rumbo.ec", role="fleet_manager")
+    orders = [create_order(client, vehicle) for _ in range(3)]
+
+    page = client.get("/api/work-orders", params={"page_size": 2}).json()
+    rest = client.get("/api/work-orders", params={"page_size": 2, "page": 2}).json()
+
+    assert page["total"] == 3
+    assert [o["id"] for o in page["items"]] == [orders[2]["id"], orders[1]["id"]]
+    assert [o["id"] for o in rest["items"]] == [orders[0]["id"]]
 
 
 def test_mechanic_works_their_order_but_cannot_cancel_it(client, login, vehicle, mechanic):

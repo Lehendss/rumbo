@@ -1,4 +1,8 @@
 import { Pagination as KumoPagination } from '@cloudflare/kumo'
+import type { Page } from '../api/types'
+
+/** Filas por página en todas las listas paginadas. */
+export const PAGE_SIZE = 10
 
 const labels = {
   firstPage: 'Primera página',
@@ -9,18 +13,11 @@ const labels = {
   pageSize: 'Tamaño de página',
 }
 
-export function Pagination({
-  page,
-  pageSize,
-  total,
-  onChange,
-}: {
-  page: number
-  pageSize: number
-  total: number
-  onChange: (page: number) => void
-}) {
-  const from = total === 0 ? 0 : (page - 1) * pageSize + 1
+/** Paginación de una respuesta paginada de la API. No se muestra si todo cabe en una página. */
+export function Pagination({ data, onChange }: { data?: Page<unknown>; onChange: (page: number) => void }) {
+  if (!data || data.total <= data.page_size) return null
+  const { page, page_size: pageSize, total } = data
+  const from = (page - 1) * pageSize + 1
   const to = Math.min(page * pageSize, total)
 
   return (

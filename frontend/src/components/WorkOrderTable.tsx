@@ -2,7 +2,7 @@ import type { WorkOrder } from '../api/types'
 import { formatDate, formatMoney } from '../lib/format'
 import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from './Table'
 import { Link, Muted } from './ui'
-import { PriorityBadge, WorkOrderStatusBadge } from './WorkOrderBadges'
+import { PriorityLabel, WorkOrderStatusBadge } from './WorkOrderBadges'
 
 export function WorkOrderTable({ orders, showPlate = true }: { orders?: WorkOrder[]; showPlate?: boolean }) {
   const columns = showPlate ? 8 : 7
@@ -37,7 +37,7 @@ export function WorkOrderTable({ orders, showPlate = true }: { orders?: WorkOrde
             )}
             <Td className="max-w-xs truncate">{order.description}</Td>
             <Td>
-              <PriorityBadge priority={order.priority} />
+              <PriorityLabel priority={order.priority} />
             </Td>
             <Td>{order.assignee_name ?? <Muted>Sin asignar</Muted>}</Td>
             <Td>{formatDate(order.opened_at)}</Td>

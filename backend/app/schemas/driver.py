@@ -66,3 +66,10 @@ class DriverOut(BaseModel):
     base: Base
     active: bool
     created_at: datetime
+
+
+class DriverPage(BaseModel):
+    items: list[DriverOut]
+    total: int
+    page: int
+    page_size: int

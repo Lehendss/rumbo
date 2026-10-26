@@ -72,8 +72,8 @@ def test_list_hides_inactive_drivers_unless_asked(client, manager):
     client.post("/api/drivers", json=DRIVER)
     client.post("/api/drivers", json={**DRIVER, "cedula": "0908765431", "active": False})
 
-    active_only = client.get("/api/drivers").json()
-    everyone = client.get("/api/drivers", params={"include_inactive": True}).json()
+    active_only = client.get("/api/drivers").json()["items"]
+    everyone = client.get("/api/drivers", params={"include_inactive": True}).json()["items"]
 
     assert [d["cedula"] for d in active_only] == ["0103456786"]
     assert len(everyone) == 2
@@ -85,11 +85,23 @@ def test_search_by_name_or_cedula(client, manager):
         "/api/drivers", json={**DRIVER, "cedula": "0908765431", "first_name": "Andrés"}
     )
 
-    by_name = client.get("/api/drivers", params={"q": "andr"}).json()
-    by_cedula = client.get("/api/drivers", params={"q": "01034"}).json()
+    by_name = client.get("/api/drivers", params={"q": "andr"}).json()["items"]
+    by_cedula = client.get("/api/drivers", params={"q": "01034"}).json()["items"]
 
     assert [d["first_name"] for d in by_name] == ["Andrés"]
     assert [d["first_name"] for d in by_cedula] == ["Marco"]
+
+
+def test_list_is_paginated(client, manager):
+    client.post("/api/drivers", json=DRIVER)
+    client.post("/api/drivers", json={**DRIVER, "cedula": "0908765431", "last_name": "Zúñiga"})
+
+    first = client.get("/api/drivers", params={"page_size": 1}).json()
+    second = client.get("/api/drivers", params={"page_size": 1, "page": 2}).json()
+
+    assert first["total"] == 2
+    assert [d["cedula"] for d in first["items"]] == ["0103456786"]
+    assert [d["cedula"] for d in second["items"]] == ["0908765431"]
 
 
 def test_mechanic_can_see_but_not_create_drivers(client, login):
