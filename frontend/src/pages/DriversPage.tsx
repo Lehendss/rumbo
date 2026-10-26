@@ -1,11 +1,12 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api/client'
-import type { Driver } from '../api/types'
+import type { Driver, Page } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { Badge } from '../components/Badge'
 import { LicenseBadge } from '../components/LicenseBadge'
 import { PageHeader } from '../components/PageHeader'
+import { PAGE_SIZE, Pagination } from '../components/Pagination'
 import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
 import { Checkbox, ErrorMessage, Input, Link, LinkButton, Select } from '../components/ui'
 import { formatDate } from '../lib/format'
@@ -16,11 +17,22 @@ export function DriversPage() {
   const [q, setQ] = useState('')
   const [base, setBase] = useState('')
   const [includeInactive, setIncludeInactive] = useState(false)
+  const [page, setPage] = useState(1)
 
   const drivers = useQuery({
-    queryKey: ['drivers', 'list', q, base, includeInactive],
-    queryFn: () => api<Driver[]>('/drivers', { params: { q, base, include_inactive: includeInactive } }),
+    queryKey: ['drivers', 'list', q, base, includeInactive, page],
+    queryFn: () =>
+      api<Page<Driver>>('/drivers', { params: { q, base, include_inactive: includeInactive, page, page_size: PAGE_SIZE } }),
+    placeholderData: keepPreviousData,
   })
+
+  // Al cambiar un filtro se vuelve a la primera página.
+  function filter<T>(set: (value: T) => void) {
+    return (value: T) => {
+      set(value)
+      setPage(1)
+    }
+  }
 
   return (
     <div>
@@ -40,17 +52,17 @@ export function DriversPage() {
             aria-label="Buscar conductor"
             placeholder="Buscar por nombre o cédula"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => filter(setQ)(e.target.value)}
           />
         </div>
         <Select
           aria-label="Sede"
           className="w-40"
           value={base}
-          onChange={setBase}
+          onChange={filter(setBase)}
           options={[{ value: '', label: 'Todas las sedes' }, ...baseOptions]}
         />
-        <Checkbox label="Incluir inactivos" checked={includeInactive} onChange={setIncludeInactive} />
+        <Checkbox label="Incluir inactivos" checked={includeInactive} onChange={filter(setIncludeInactive)} />
       </div>
       <ErrorMessage error={drivers.error} />
       <Table>
@@ -65,8 +77,8 @@ export function DriversPage() {
         </TableHead>
         <TableBody>
           {drivers.isPending && <LoadingRow colSpan={7} />}
-          {drivers.data?.length === 0 && <EmptyRow colSpan={7}>No hay conductores que coincidan.</EmptyRow>}
-          {drivers.data?.map((driver) => (
+          {drivers.data?.items.length === 0 && <EmptyRow colSpan={7}>No hay conductores que coincidan.</EmptyRow>}
+          {drivers.data?.items.map((driver) => (
             <Tr key={driver.id}>
               <Td>
                 <Link href={`/conductores/${driver.id}`} className="font-medium">
@@ -86,6 +98,7 @@ export function DriversPage() {
           ))}
         </TableBody>
       </Table>
+      <Pagination data={drivers.data} onChange={setPage} />
     </div>
   )
 }

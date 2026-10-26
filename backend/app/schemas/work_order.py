@@ -74,6 +74,13 @@ class WorkOrderOut(BaseModel):
         )
 
 
+class WorkOrderPage(BaseModel):
+    items: list[WorkOrderOut]
+    total: int
+    page: int
+    page_size: int
+
+
 _MODEL_FIELDS = (
     "id",
     "number",

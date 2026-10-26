@@ -1,13 +1,13 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import or_, select
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth import CurrentUser, FleetManager
 from app.db import get_db
 from app.models import Driver
-from app.schemas.driver import Base, DriverCreate, DriverOut, DriverUpdate
+from app.schemas.driver import Base, DriverCreate, DriverOut, DriverPage, DriverUpdate
 
 router = APIRouter(prefix="/api/drivers", tags=["drivers"])
 
@@ -29,15 +29,17 @@ def _ensure_unique_cedula(db: Session, cedula: str, driver_id: int | None = None
         )
 
 
-@router.get("", response_model=list[DriverOut])
+@router.get("", response_model=DriverPage)
 def list_drivers(
     db: Db,
     user: CurrentUser,
     q: str | None = None,
     base: Base | None = None,
     include_inactive: bool = False,
-) -> list[Driver]:
-    query = select(Driver).order_by(Driver.last_name, Driver.first_name)
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 10,
+) -> dict:
+    query = select(Driver)
     if not include_inactive:
         query = query.where(Driver.active)
     if base:
@@ -51,7 +53,14 @@ def list_drivers(
                 Driver.cedula.like(pattern),
             )
         )
-    return list(db.scalars(query))
+
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
+    drivers = db.scalars(
+        query.order_by(Driver.last_name, Driver.first_name)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    )
+    return {"items": list(drivers), "total": total, "page": page, "page_size": page_size}
 
 
 @router.post("", response_model=DriverOut, status_code=status.HTTP_201_CREATED)

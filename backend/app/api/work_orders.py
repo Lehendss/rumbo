@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import maintenance
@@ -14,6 +14,7 @@ from app.schemas.work_order import (
     MechanicOut,
     WorkOrderCreate,
     WorkOrderOut,
+    WorkOrderPage,
     WorkOrderStatus,
     WorkOrderTransition,
     WorkOrderUpdate,
@@ -64,21 +65,33 @@ def list_mechanics(db: Db, user: FleetManager) -> list[User]:
     )
 
 
-@router.get("", response_model=list[WorkOrderOut])
+@router.get("", response_model=WorkOrderPage)
 def list_work_orders(
     db: Db,
     user: CurrentUser,
     order_status: Annotated[WorkOrderStatus | None, Query(alias="status")] = None,
     vehicle_id: int | None = None,
-) -> list[WorkOrderOut]:
-    query = select(WorkOrder).order_by(WorkOrder.number.desc())
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 10,
+) -> dict:
+    query = select(WorkOrder)
     if user.role == "mechanic":
         query = query.where(WorkOrder.assignee_id == user.id)
     if order_status:
         query = query.where(WorkOrder.status == order_status)
     if vehicle_id:
         query = query.where(WorkOrder.vehicle_id == vehicle_id)
-    return [WorkOrderOut.from_model(o) for o in db.scalars(query)]
+
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
+    orders = db.scalars(
+        query.order_by(WorkOrder.number.desc()).offset((page - 1) * page_size).limit(page_size)
+    )
+    return {
+        "items": [WorkOrderOut.from_model(o) for o in orders],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }
 
 
 @router.post("", response_model=WorkOrderOut, status_code=status.HTTP_201_CREATED)

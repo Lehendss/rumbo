@@ -4,7 +4,7 @@ import { api } from '../api/client'
 import type { Assignment, Page, Trip, Vehicle } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { PageHeader } from '../components/PageHeader'
-import { Pagination } from '../components/Pagination'
+import { PAGE_SIZE, Pagination } from '../components/Pagination'
 import { TripTable } from '../components/TripTable'
 import { Button, Card, ErrorMessage, Input, Muted, SectionTitle, Select } from '../components/ui'
 import { formatDateTime, formatKm, inputToIso, nowForInput } from '../lib/format'
@@ -19,7 +19,7 @@ export function TripsPage() {
   })
   const history = useQuery({
     queryKey: ['trips', 'closed', page],
-    queryFn: () => api<Page<Trip>>('/trips', { params: { status: 'closed', page } }),
+    queryFn: () => api<Page<Trip>>('/trips', { params: { status: 'closed', page, page_size: PAGE_SIZE } }),
     placeholderData: keepPreviousData,
   })
 
@@ -41,14 +41,7 @@ export function TripsPage() {
         <SectionTitle>Historial</SectionTitle>
         <ErrorMessage error={history.error} />
         <TripTable trips={history.data?.items} />
-        {history.data && (
-          <Pagination
-            page={history.data.page}
-            pageSize={history.data.page_size}
-            total={history.data.total}
-            onChange={setPage}
-          />
-        )}
+        <Pagination data={history.data} onChange={setPage} />
       </div>
     </div>
   )

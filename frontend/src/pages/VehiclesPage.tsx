@@ -4,7 +4,7 @@ import { api } from '../api/client'
 import type { Page, Vehicle } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { PageHeader } from '../components/PageHeader'
-import { Pagination } from '../components/Pagination'
+import { PAGE_SIZE, Pagination } from '../components/Pagination'
 import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
 import { VehicleStatusBadge } from '../components/VehicleStatusBadge'
 import { ErrorMessage, Input, Link, LinkButton, Select } from '../components/ui'
@@ -26,7 +26,7 @@ export function VehiclesPage() {
 
   const vehicles = useQuery({
     queryKey: ['vehicles', 'list', filters, page],
-    queryFn: () => api<Page<Vehicle>>('/vehicles', { params: { ...filters, page } }),
+    queryFn: () => api<Page<Vehicle>>('/vehicles', { params: { ...filters, page, page_size: PAGE_SIZE } }),
     placeholderData: keepPreviousData,
   })
 
@@ -121,14 +121,7 @@ export function VehiclesPage() {
           ))}
         </TableBody>
       </Table>
-      {vehicles.data && (
-        <Pagination
-          page={vehicles.data.page}
-          pageSize={vehicles.data.page_size}
-          total={vehicles.data.total}
-          onChange={(p) => setParam('page', String(p))}
-        />
-      )}
+      <Pagination data={vehicles.data} onChange={(p) => setParam('page', String(p))} />
     </div>
   )
 }

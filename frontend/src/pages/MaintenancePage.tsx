@@ -1,10 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api } from '../api/client'
-import type { FleetPlan, MaintenanceStatus } from '../api/types'
+import type { FleetPlan, MaintenanceStatus, Page } from '../api/types'
 import { MaintenanceStatusBadge } from '../components/MaintenanceStatusBadge'
 import { NextDue } from '../components/NextDue'
 import { PageHeader } from '../components/PageHeader'
+import { PAGE_SIZE, Pagination } from '../components/Pagination'
 import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
 import { ErrorMessage, Input, Link, Select } from '../components/ui'
 import { maintenanceStatusLabels, toOptions } from '../lib/labels'
@@ -14,10 +15,12 @@ const statusOptions = [{ value: '', label: 'Todos los estados' }, ...toOptions(m
 export function MaintenancePage() {
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<MaintenanceStatus | ''>('')
+  const [page, setPage] = useState(1)
 
   const plans = useQuery({
-    queryKey: ['maintenance', 'fleet', search, status],
-    queryFn: () => api<FleetPlan[]>('/maintenance/plans', { params: { q: search, status } }),
+    queryKey: ['maintenance', 'fleet', search, status, page],
+    queryFn: () => api<Page<FleetPlan>>('/maintenance/plans', { params: { q: search, status, page, page_size: PAGE_SIZE } }),
+    placeholderData: keepPreviousData,
   })
 
   return (
@@ -29,14 +32,20 @@ export function MaintenancePage() {
             aria-label="Buscar por placa"
             placeholder="Buscar por placa"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setPage(1)
+            }}
           />
         </div>
         <Select
           aria-label="Estado"
           className="w-48"
           value={status}
-          onChange={(value) => setStatus(value as MaintenanceStatus | '')}
+          onChange={(value) => {
+            setStatus(value as MaintenanceStatus | '')
+            setPage(1)
+          }}
           options={statusOptions}
         />
       </div>
@@ -51,8 +60,8 @@ export function MaintenancePage() {
         </TableHead>
         <TableBody>
           {plans.isPending && <LoadingRow colSpan={5} />}
-          {plans.data?.length === 0 && <EmptyRow colSpan={5}>No hay mantenimientos que coincidan.</EmptyRow>}
-          {plans.data?.map((plan) => (
+          {plans.data?.items.length === 0 && <EmptyRow colSpan={5}>No hay mantenimientos que coincidan.</EmptyRow>}
+          {plans.data?.items.map((plan) => (
             <Tr key={plan.id}>
               <Td>
                 <Link href={`/vehiculos/${plan.vehicle_id}/mantenimiento`} className="font-mono font-medium">
@@ -71,6 +80,7 @@ export function MaintenancePage() {
           ))}
         </TableBody>
       </Table>
+      <Pagination data={plans.data} onChange={setPage} />
     </div>
   )
 }

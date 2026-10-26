@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { api } from '../api/client'
-import type { Assignment, Driver, Vehicle } from '../api/types'
+import type { Assignment, Driver, Page, Vehicle } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
 import { Button, Card, ErrorMessage, Input, Link, Muted, SectionTitle, Select } from '../components/ui'
@@ -85,9 +85,12 @@ function AssignForm({ vehicle }: { vehicle: Vehicle }) {
   const [driverId, setDriverId] = useState('')
   const [startsOn, setStartsOn] = useState(todayInEcuador())
 
-  const drivers = useQuery({ queryKey: ['drivers', 'list'], queryFn: () => api<Driver[]>('/drivers') })
+  const drivers = useQuery({
+    queryKey: ['drivers', 'list', 'all'],
+    queryFn: () => api<Page<Driver>>('/drivers', { params: { page_size: 100 } }),
+  })
   // Un camión pesado solo lo maneja alguien con licencia tipo E.
-  const eligible = drivers.data?.filter((d) => vehicle.type !== 'heavy_truck' || d.license_type === 'E')
+  const eligible = drivers.data?.items.filter((d) => vehicle.type !== 'heavy_truck' || d.license_type === 'E')
 
   const save = useMutation({
     mutationFn: () =>

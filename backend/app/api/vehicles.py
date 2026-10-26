@@ -40,7 +40,7 @@ def list_vehicles(
     vehicle_type: Annotated[VehicleType | None, Query(alias="type")] = None,
     q: str | None = None,
     page: Annotated[int, Query(ge=1)] = 1,
-    page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 10,
 ) -> dict:
     query = select(Vehicle)
     if vehicle_status:

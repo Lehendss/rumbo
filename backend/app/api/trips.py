@@ -30,7 +30,7 @@ def list_trips(
     driver_id: int | None = None,
     trip_status: Annotated[Literal["open", "closed"] | None, Query(alias="status")] = None,
     page: Annotated[int, Query(ge=1)] = 1,
-    page_size: Annotated[int, Query(ge=1, le=100)] = 50,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 10,
 ) -> dict:
     query = select(Trip)
     if vehicle_id:
