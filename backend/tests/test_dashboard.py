@@ -48,3 +48,12 @@ def test_mechanic_only_sees_maintenance(client, login, fleet):
     data = client.get("/api/dashboard").json()
 
     assert set(data) == {"maintenance"}
+
+
+def test_reports_the_due_soon_threshold(client, login):
+    login(role="mechanic")
+
+    data = client.get("/api/dashboard").json()
+
+    assert data["maintenance"]["due_soon_days"] == 15
+    assert data["maintenance"]["due_soon_km"] == 1000

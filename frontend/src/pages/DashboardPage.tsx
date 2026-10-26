@@ -1,3 +1,5 @@
+import { Tooltip } from '@cloudflare/kumo'
+import { InfoIcon } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Link as RouterLink } from 'react-router'
@@ -8,7 +10,7 @@ import { MaintenanceStatusBadge } from '../components/MaintenanceStatusBadge'
 import { NextDue } from '../components/NextDue'
 import { PageHeader } from '../components/PageHeader'
 import { Card, ErrorMessage, Link, Loading, Muted } from '../components/ui'
-import { greeting } from '../lib/format'
+import { formatKm, greeting } from '../lib/format'
 
 export function DashboardPage() {
   const { user } = useAuth()
@@ -34,8 +36,20 @@ export function DashboardPage() {
             <Stat label="Fuera de servicio" value={byStatus.out_of_service ?? 0} tone="danger" />
           </>
         )}
-        <Stat label="Mantenimientos vencidos" value={maintenance.overdue} tone="danger" to="/mantenimiento" />
-        <Stat label="Por vencer" value={maintenance.due_soon} tone="warning" to="/mantenimiento" />
+        <Stat
+          label="Mantenimientos vencidos"
+          value={maintenance.overdue}
+          tone="danger"
+          to="/mantenimiento"
+          hint="Pasaron su fecha o su kilometraje."
+        />
+        <Stat
+          label="Por vencer"
+          value={maintenance.due_soon}
+          tone="warning"
+          to="/mantenimiento"
+          hint={`Vencen en los próximos ${maintenance.due_soon_days} días o ${formatKm(maintenance.due_soon_km)}.`}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -104,28 +118,49 @@ function Stat({
   value,
   tone = 'neutral',
   to,
+  hint,
 }: {
   label: string
   value: number
   tone?: keyof typeof statTones
   to?: string
+  hint?: string
 }) {
+  // La etiqueta va en una sola línea y el número abajo, para que los números de todas las tarjetas
+  // queden alineados aunque una etiqueta sea larga.
   const content: ReactNode = (
     <>
-      <p className="text-kumo-subtle">{label}</p>
-      <p className={`mt-1 text-3xl font-semibold tabular-nums ${value > 0 ? statTones[tone] : statTones.neutral}`}>
+      <p className={`truncate text-sm text-kumo-subtle ${hint ? 'pr-6' : ''}`} title={label}>
+        {label}
+      </p>
+      <p className={`mt-auto pt-2 text-3xl font-semibold tabular-nums ${value > 0 ? statTones[tone] : statTones.neutral}`}>
         {value}
       </p>
     </>
   )
   return (
-    <Card className="p-4">
+    <Card className="relative p-4">
       {to ? (
-        <RouterLink to={to} className="block">
+        <RouterLink to={to} className="flex h-full flex-col">
           {content}
         </RouterLink>
       ) : (
-        content
+        <div className="flex h-full flex-col">{content}</div>
+      )}
+      {/* Fuera del enlace: un botón dentro de un enlace no es válido. */}
+      {hint && (
+        <Tooltip
+          content={hint}
+          render={
+            <button
+              type="button"
+              aria-label={`Qué cuenta «${label}»`}
+              className="absolute top-4 right-3 text-kumo-subtle hover:text-kumo-strong"
+            />
+          }
+        >
+          <InfoIcon size={16} />
+        </Tooltip>
       )}
     </Card>
   )
