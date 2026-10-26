@@ -1,20 +1,33 @@
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { Sidebar, useSidebar } from '@cloudflare/kumo'
+import {
+  ClipboardTextIcon,
+  IdentificationCardIcon,
+  PathIcon,
+  SignOutIcon,
+  SquaresFourIcon,
+  TruckIcon,
+  UsersIcon,
+  WrenchIcon,
+} from '@phosphor-icons/react'
+import { Outlet, matchPath, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/context'
 import { roleLabels } from '../lib/labels'
+import { Button } from './ui'
 
 const navItems = [
-  { to: '/', label: 'Tablero', end: true },
-  { to: '/vehiculos', label: 'Vehículos' },
-  { to: '/mantenimiento', label: 'Mantenimiento' },
-  { to: '/ordenes', label: 'Órdenes de trabajo' },
-  { to: '/conductores', label: 'Conductores' },
-  { to: '/viajes', label: 'Viajes' },
-  { to: '/usuarios', label: 'Usuarios', adminOnly: true },
+  { to: '/', label: 'Tablero', icon: SquaresFourIcon, end: true },
+  { to: '/vehiculos', label: 'Vehículos', icon: TruckIcon },
+  { to: '/mantenimiento', label: 'Mantenimiento', icon: WrenchIcon },
+  { to: '/ordenes', label: 'Órdenes de trabajo', icon: ClipboardTextIcon },
+  { to: '/conductores', label: 'Conductores', icon: IdentificationCardIcon },
+  { to: '/viajes', label: 'Viajes', icon: PathIcon },
+  { to: '/usuarios', label: 'Usuarios', icon: UsersIcon, adminOnly: true },
 ]
 
 export function Layout() {
   const { user, logout, hasRole } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
 
   async function handleLogout() {
     await logout()
@@ -22,43 +35,64 @@ export function Layout() {
   }
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="w-56 shrink-0 border-r border-slate-200 bg-white">
-        <div className="px-5 py-4">
-          <span className="text-lg font-semibold text-teal-700">Rumbo</span>
-          <p className="text-xs text-slate-400">Transportes Rumbo Austral</p>
-        </div>
-        <nav className="space-y-1 px-3">
-          {navItems.filter((item) => !item.adminOnly || hasRole('admin')).map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                `block rounded-md px-3 py-2 text-sm ${
-                  isActive ? 'bg-teal-50 font-medium text-teal-800' : 'text-slate-600 hover:bg-slate-50'
-                }`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-      </aside>
-      <div className="flex-1">
-        <header className="flex items-center justify-end gap-4 border-b border-slate-200 bg-white px-6 py-3 text-sm">
-          <span className="text-slate-600">
-            {user?.name}
-            {user && <span className="ml-2 text-xs text-slate-400">{roleLabels[user.role]}</span>}
-          </span>
-          <button onClick={handleLogout} className="text-slate-500 hover:text-slate-800">
-            Cerrar sesión
-          </button>
+    <Sidebar.Provider collapsible="icon">
+      <Sidebar className="sticky top-0 h-svh">
+        <Sidebar.Header>
+          <div className="min-w-0 px-1 group-data-[state=collapsed]/sidebar:hidden">
+            <p className="font-semibold text-kumo-strong">Rumbo</p>
+            <p className="truncate text-xs text-kumo-subtle">Transportes Rumbo Austral</p>
+          </div>
+        </Sidebar.Header>
+        <Sidebar.Content>
+          <Sidebar.Group>
+            <Sidebar.Menu>
+              {navItems
+                .filter((item) => !item.adminOnly || hasRole('admin'))
+                .map((item) => (
+                  <Sidebar.MenuButton
+                    key={item.to}
+                    href={item.to}
+                    icon={item.icon}
+                    tooltip={item.label}
+                    active={matchPath({ path: item.to, end: item.end ?? false }, pathname) !== null}
+                  >
+                    {item.label}
+                  </Sidebar.MenuButton>
+                ))}
+            </Sidebar.Menu>
+          </Sidebar.Group>
+        </Sidebar.Content>
+        <Sidebar.Footer>
+          {user && (
+            <div className="min-w-0 flex-1 leading-tight group-data-[state=collapsed]/sidebar:hidden">
+              <p className="truncate text-sm text-kumo-strong">{user.name}</p>
+              <p className="text-xs text-kumo-subtle">{roleLabels[user.role]}</p>
+            </div>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            shape="square"
+            icon={SignOutIcon}
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
+            onClick={handleLogout}
+          />
+        </Sidebar.Footer>
+      </Sidebar>
+      <div className="min-w-0 flex-1">
+        <header className="flex items-center border-b border-kumo-hairline bg-kumo-base px-4 py-2">
+          <SidebarToggle />
         </header>
         <main className="p-6">
           <Outlet />
         </main>
       </div>
-    </div>
+    </Sidebar.Provider>
   )
+}
+
+function SidebarToggle() {
+  const { open } = useSidebar()
+  return <Sidebar.Trigger aria-label={open ? 'Contraer menú' : 'Expandir menú'} />
 }

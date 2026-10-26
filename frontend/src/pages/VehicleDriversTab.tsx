@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { Assignment, Driver, Vehicle } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
-import { EmptyRow, Table, Td, Th } from '../components/Table'
-import { Button, Card, ErrorMessage, Field, Input, Select } from '../components/ui'
+import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
+import { Button, Card, ErrorMessage, Input, Link, Muted, SectionTitle, Select } from '../components/ui'
 import { formatDate, todayInEcuador } from '../lib/format'
 import { useVehicle } from './vehicleContext'
 
@@ -31,18 +30,20 @@ export function VehicleDriversTab() {
   return (
     <div className="space-y-6">
       <ErrorMessage error={assignments.error ?? endAssignment.error} />
-      <Card className="flex items-center justify-between p-6">
+      <Card className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-medium tracking-wide text-slate-400 uppercase">Conductor actual</p>
+          <p className="text-sm text-kumo-subtle">Conductor actual</p>
           {current ? (
             <p className="mt-1 text-lg">
-              <Link to={`/conductores/${current.driver_id}`} className="text-teal-700 hover:underline">
-                {current.driver_name}
-              </Link>
-              <span className="ml-2 text-sm text-slate-500">desde {formatDate(current.starts_on)}</span>
+              <Link href={`/conductores/${current.driver_id}`}>{current.driver_name}</Link>
+              <span className="ml-2 text-sm">
+                <Muted>desde {formatDate(current.starts_on)}</Muted>
+              </span>
             </p>
           ) : (
-            <p className="mt-1 text-slate-500">Sin conductor asignado</p>
+            <p className="mt-1">
+              <Muted>Sin conductor asignado</Muted>
+            </p>
           )}
         </div>
         {canManage && current && (
@@ -52,30 +53,27 @@ export function VehicleDriversTab() {
         )}
       </Card>
       {canManage && vehicle.status !== 'retired' && <AssignForm vehicle={vehicle} />}
-      <div>
-        <h2 className="mb-3 text-lg font-semibold">Historial</h2>
+      <div className="space-y-3">
+        <SectionTitle>Historial</SectionTitle>
         <Table>
-          <thead>
-            <tr>
-              <Th>Conductor</Th>
-              <Th>Desde</Th>
-              <Th>Hasta</Th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
+          <TableHead>
+            <Th>Conductor</Th>
+            <Th>Desde</Th>
+            <Th>Hasta</Th>
+          </TableHead>
+          <TableBody>
+            {assignments.isPending && <LoadingRow colSpan={3} />}
             {assignments.data?.length === 0 && <EmptyRow colSpan={3}>Nunca se le asignó un conductor.</EmptyRow>}
             {assignments.data?.map((assignment) => (
-              <tr key={assignment.id}>
+              <Tr key={assignment.id}>
                 <Td>
-                  <Link to={`/conductores/${assignment.driver_id}`} className="text-teal-700 hover:underline">
-                    {assignment.driver_name}
-                  </Link>
+                  <Link href={`/conductores/${assignment.driver_id}`}>{assignment.driver_name}</Link>
                 </Td>
                 <Td>{formatDate(assignment.starts_on)}</Td>
                 <Td>{assignment.ends_on ? formatDate(assignment.ends_on) : 'Vigente'}</Td>
-              </tr>
+              </Tr>
             ))}
-          </tbody>
+          </TableBody>
         </Table>
       </div>
     </div>
@@ -110,25 +108,25 @@ function AssignForm({ vehicle }: { vehicle: Vehicle }) {
   }
 
   return (
-    <Card className="p-6">
-      <h2 className="mb-4 text-lg font-semibold">Asignar conductor</h2>
+    <Card title="Asignar conductor">
       <form onSubmit={handleSubmit} className="space-y-4">
         <ErrorMessage error={save.error} />
         <div className="grid grid-cols-3 items-end gap-4">
-          <Field label="Conductor">
-            <Select required value={driverId} onChange={(e) => setDriverId(e.target.value)}>
-              <option value="">Elegir…</option>
-              {eligible?.map((driver) => (
-                <option key={driver.id} value={driver.id}>
-                  {driver.last_name}, {driver.first_name} · Tipo {driver.license_type} · {driver.base}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Desde">
-            <Input type="date" required value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />
-          </Field>
-          <Button type="submit" disabled={save.isPending}>
+          <Select
+            label="Conductor"
+            required
+            value={driverId}
+            onChange={setDriverId}
+            options={[
+              { value: '', label: 'Elegir…' },
+              ...(eligible?.map((d) => ({
+                value: String(d.id),
+                label: `${d.last_name}, ${d.first_name} · Tipo ${d.license_type} · ${d.base}`,
+              })) ?? []),
+            ]}
+          />
+          <Input label="Desde" type="date" required value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />
+          <Button type="submit" variant="primary" loading={save.isPending}>
             Asignar
           </Button>
         </div>

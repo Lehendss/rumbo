@@ -3,10 +3,11 @@ import { useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import { useCanManageFleet } from '../auth/context'
 import type { MaintenanceKind, MaintenancePlan, MaintenanceRecord, Vehicle } from '../api/types'
+import { ConfirmButton } from '../components/ConfirmButton'
 import { MaintenanceStatusBadge } from '../components/MaintenanceStatusBadge'
 import { NextDue } from '../components/NextDue'
-import { EmptyRow, Table, Td, Th } from '../components/Table'
-import { Button, Card, ErrorMessage, Field, Input, Select } from '../components/ui'
+import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
+import { Button, Card, ErrorMessage, Input, SectionTitle, Select } from '../components/ui'
 import { formatDate, formatKm, formatMoney } from '../lib/format'
 import { useVehicle } from './vehicleContext'
 
@@ -38,27 +39,26 @@ export function VehicleMaintenanceTab() {
     <div className="space-y-6">
       {canManage && (
         <div className="flex justify-end">
-          <Button variant="secondary" onClick={() => applyDefaults.mutate()} disabled={applyDefaults.isPending}>
+          <Button onClick={() => applyDefaults.mutate()} loading={applyDefaults.isPending}>
             Aplicar planes por defecto
           </Button>
         </div>
       )}
       <ErrorMessage error={plans.error ?? applyDefaults.error ?? deletePlan.error} />
       <Table>
-        <thead>
-          <tr>
-            <Th>Mantenimiento</Th>
-            <Th>Cada</Th>
-            <Th>Último</Th>
-            <Th>Próximo</Th>
-            <Th>Estado</Th>
-            <Th />
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
+        <TableHead>
+          <Th>Mantenimiento</Th>
+          <Th>Cada</Th>
+          <Th>Último</Th>
+          <Th>Próximo</Th>
+          <Th>Estado</Th>
+          <Th />
+        </TableHead>
+        <TableBody>
+          {plans.isPending && <LoadingRow colSpan={6} />}
           {plans.data?.length === 0 && <EmptyRow colSpan={6}>Este vehículo no tiene planes.</EmptyRow>}
           {plans.data?.map((plan) => (
-            <tr key={plan.id}>
+            <Tr key={plan.id}>
               <Td className="font-medium">{plan.kind_label}</Td>
               <Td>{describeInterval(plan)}</Td>
               <Td>
@@ -68,24 +68,27 @@ export function VehicleMaintenanceTab() {
                 <NextDue plan={plan} />
               </Td>
               <Td>{plan.status && <MaintenanceStatusBadge status={plan.status} />}</Td>
-              <Td className="space-x-3 text-right">
-                <button className="text-sm text-teal-700 hover:underline" onClick={() => setRecording(plan)}>
-                  Registrar
-                </button>
-                {canManage && (
-                  <button
-                    className="text-sm text-red-600 hover:underline"
-                    onClick={() => {
-                      if (confirm(`¿Eliminar el plan "${plan.kind_label}"?`)) deletePlan.mutate(plan.id)
-                    }}
-                  >
-                    Eliminar
-                  </button>
-                )}
+              <Td>
+                <div className="flex justify-end gap-2">
+                  <Button size="sm" variant="ghost" onClick={() => setRecording(plan)}>
+                    Registrar
+                  </Button>
+                  {canManage && (
+                    <ConfirmButton
+                      size="sm"
+                      title={`¿Eliminar el plan «${plan.kind_label}»?`}
+                      description="Esta acción no se puede deshacer."
+                      confirmLabel="Eliminar plan"
+                      onConfirm={() => deletePlan.mutate(plan.id)}
+                    >
+                      Eliminar
+                    </ConfirmButton>
+                  )}
+                </div>
               </Td>
-            </tr>
+            </Tr>
           ))}
-        </tbody>
+        </TableBody>
       </Table>
       {recording && (
         <RecordForm key={recording.id} vehicle={vehicle} plan={recording} onDone={() => setRecording(null)} />
@@ -139,41 +142,42 @@ function NewPlanForm({ vehicle }: { vehicle: Vehicle }) {
   }
 
   return (
-    <Card className="p-6">
-      <h2 className="mb-4 text-lg font-semibold">Agregar plan</h2>
+    <Card title="Agregar plan">
       <form onSubmit={handleSubmit} className="space-y-4">
         <ErrorMessage error={create.error} />
         <div className="grid grid-cols-5 gap-4">
-          <Field label="Mantenimiento">
-            <Select value={kind} onChange={(e) => setKind(e.target.value as MaintenanceKind)}>
-              {kinds.data?.map((k) => (
-                <option key={k.value} value={k.value}>
-                  {k.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Cada (km)">
-            <Input type="number" min={1} value={intervalKm} onChange={(e) => setIntervalKm(e.target.value)} />
-          </Field>
-          <Field label="Cada (meses)">
-            <Input type="number" min={1} value={intervalMonths} onChange={(e) => setIntervalMonths(e.target.value)} />
-          </Field>
-          <Field label="Última vez">
-            <Input type="date" value={lastDoneOn} onChange={(e) => setLastDoneOn(e.target.value)} />
-          </Field>
-          <Field label="Km de la última vez">
-            <Input
-              type="number"
-              min={0}
-              placeholder={String(vehicle.odometer_km)}
-              value={lastDoneKm}
-              onChange={(e) => setLastDoneKm(e.target.value)}
-            />
-          </Field>
+          <Select
+            label="Mantenimiento"
+            value={kind}
+            onChange={(value) => setKind(value as MaintenanceKind)}
+            options={kinds.data ?? []}
+          />
+          <Input
+            label="Cada (km)"
+            type="number"
+            min={1}
+            value={intervalKm}
+            onChange={(e) => setIntervalKm(e.target.value)}
+          />
+          <Input
+            label="Cada (meses)"
+            type="number"
+            min={1}
+            value={intervalMonths}
+            onChange={(e) => setIntervalMonths(e.target.value)}
+          />
+          <Input label="Última vez" type="date" value={lastDoneOn} onChange={(e) => setLastDoneOn(e.target.value)} />
+          <Input
+            label="Km de la última vez"
+            type="number"
+            min={0}
+            placeholder={String(vehicle.odometer_km)}
+            value={lastDoneKm}
+            onChange={(e) => setLastDoneKm(e.target.value)}
+          />
         </div>
         <div className="flex justify-end">
-          <Button type="submit" disabled={create.isPending}>
+          <Button type="submit" variant="primary" loading={create.isPending}>
             Agregar
           </Button>
         </div>
@@ -217,32 +221,36 @@ function RecordForm({ vehicle, plan, onDone }: { vehicle: Vehicle; plan: Mainten
   }
 
   return (
-    <Card className="border-teal-200 p-6">
-      <h2 className="mb-4 text-lg font-semibold">Registrar mantenimiento: {plan.kind_label}</h2>
+    <Card title={`Registrar mantenimiento: ${plan.kind_label}`}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <ErrorMessage error={save.error} />
         <div className="grid grid-cols-4 gap-4">
-          <Field label="Fecha">
-            <Input type="date" required value={performedOn} onChange={(e) => setPerformedOn(e.target.value)} />
-          </Field>
-          <Field label="Kilometraje">
-            <Input type="number" min={0} required value={odometerKm} onChange={(e) => setOdometerKm(e.target.value)} />
-          </Field>
-          <Field label="Taller">
-            <Input required value={shop} onChange={(e) => setShop(e.target.value)} />
-          </Field>
-          <Field label="Costo (USD)">
-            <Input type="number" min={0} step="0.01" required value={cost} onChange={(e) => setCost(e.target.value)} />
-          </Field>
+          <Input label="Fecha" type="date" required value={performedOn} onChange={(e) => setPerformedOn(e.target.value)} />
+          <Input
+            label="Kilometraje"
+            type="number"
+            min={0}
+            required
+            value={odometerKm}
+            onChange={(e) => setOdometerKm(e.target.value)}
+          />
+          <Input label="Taller" required value={shop} onChange={(e) => setShop(e.target.value)} />
+          <Input
+            label="Costo (USD)"
+            type="number"
+            min={0}
+            step="0.01"
+            required
+            value={cost}
+            onChange={(e) => setCost(e.target.value)}
+          />
         </div>
-        <Field label="Observaciones">
-          <Input value={notes} onChange={(e) => setNotes(e.target.value)} />
-        </Field>
+        <Input label="Observaciones" value={notes} onChange={(e) => setNotes(e.target.value)} />
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onDone}>
+          <Button type="button" onClick={onDone}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={save.isPending}>
+          <Button type="submit" variant="primary" loading={save.isPending}>
             Registrar
           </Button>
         </div>
@@ -258,33 +266,32 @@ function RecordHistory({ vehicleId }: { vehicleId: number }) {
   })
 
   return (
-    <div>
-      <h2 className="mb-3 text-lg font-semibold">Historial</h2>
+    <div className="space-y-3">
+      <SectionTitle>Historial</SectionTitle>
       <ErrorMessage error={records.error} />
       <Table>
-        <thead>
-          <tr>
-            <Th>Fecha</Th>
-            <Th>Mantenimiento</Th>
-            <Th className="text-right">Kilometraje</Th>
-            <Th>Taller</Th>
-            <Th className="text-right">Costo</Th>
-            <Th>Observaciones</Th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
+        <TableHead>
+          <Th>Fecha</Th>
+          <Th>Mantenimiento</Th>
+          <Th className="text-right">Kilometraje</Th>
+          <Th>Taller</Th>
+          <Th className="text-right">Costo</Th>
+          <Th>Observaciones</Th>
+        </TableHead>
+        <TableBody>
+          {records.isPending && <LoadingRow colSpan={6} />}
           {records.data?.length === 0 && <EmptyRow colSpan={6}>Sin mantenimientos registrados.</EmptyRow>}
           {records.data?.map((record) => (
-            <tr key={record.id}>
+            <Tr key={record.id}>
               <Td>{formatDate(record.performed_on)}</Td>
               <Td>{record.kind_label}</Td>
               <Td className="text-right tabular-nums">{formatKm(record.odometer_km)}</Td>
               <Td>{record.shop}</Td>
               <Td className="text-right tabular-nums">{formatMoney(record.cost_usd)}</Td>
-              <Td className="whitespace-normal text-slate-500">{record.notes}</Td>
-            </tr>
+              <Td className="whitespace-normal text-kumo-subtle">{record.notes}</Td>
+            </Tr>
           ))}
-        </tbody>
+        </TableBody>
       </Table>
     </div>
   )

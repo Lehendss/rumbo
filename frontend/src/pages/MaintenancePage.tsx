@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { FleetPlan, MaintenanceStatus } from '../api/types'
 import { MaintenanceStatusBadge } from '../components/MaintenanceStatusBadge'
 import { NextDue } from '../components/NextDue'
 import { PageHeader } from '../components/PageHeader'
-import { EmptyRow, Table, Td, Th } from '../components/Table'
-import { ErrorMessage, Input, Select } from '../components/ui'
-import { maintenanceStatusLabels } from '../lib/labels'
+import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
+import { ErrorMessage, Input, Link, Select } from '../components/ui'
+import { maintenanceStatusLabels, toOptions } from '../lib/labels'
+
+const statusOptions = [{ value: '', label: 'Todos los estados' }, ...toOptions(maintenanceStatusLabels)]
 
 export function MaintenancePage() {
   const [search, setSearch] = useState('')
@@ -23,42 +24,38 @@ export function MaintenancePage() {
     <div>
       <PageHeader title="Mantenimiento de la flota" />
       <div className="mb-4 flex gap-3">
-        <Input
-          className="max-w-xs"
-          placeholder="Buscar por placa"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+        <div className="w-80">
+          <Input
+            aria-label="Buscar por placa"
+            placeholder="Buscar por placa"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <Select
+          aria-label="Estado"
+          className="w-48"
+          value={status}
+          onChange={(value) => setStatus(value as MaintenanceStatus | '')}
+          options={statusOptions}
         />
-        <Select className="max-w-48" value={status} onChange={(e) => setStatus(e.target.value as MaintenanceStatus | '')}>
-          <option value="">Todos los estados</option>
-          {Object.entries(maintenanceStatusLabels).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </Select>
       </div>
       <ErrorMessage error={plans.error} />
       <Table>
-        <thead>
-          <tr>
-            <Th>Placa</Th>
-            <Th>Vehículo</Th>
-            <Th>Mantenimiento</Th>
-            <Th>Próximo</Th>
-            <Th>Estado</Th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {plans.isPending && <EmptyRow colSpan={5}>Cargando…</EmptyRow>}
+        <TableHead>
+          <Th>Placa</Th>
+          <Th>Vehículo</Th>
+          <Th>Mantenimiento</Th>
+          <Th>Próximo</Th>
+          <Th>Estado</Th>
+        </TableHead>
+        <TableBody>
+          {plans.isPending && <LoadingRow colSpan={5} />}
           {plans.data?.length === 0 && <EmptyRow colSpan={5}>No hay mantenimientos que coincidan.</EmptyRow>}
           {plans.data?.map((plan) => (
-            <tr key={plan.id} className="hover:bg-slate-50">
+            <Tr key={plan.id}>
               <Td>
-                <Link
-                  to={`/vehiculos/${plan.vehicle_id}/mantenimiento`}
-                  className="font-mono font-medium text-teal-700 hover:underline"
-                >
+                <Link href={`/vehiculos/${plan.vehicle_id}/mantenimiento`} className="font-mono font-medium">
                   {plan.plate}
                 </Link>
               </Td>
@@ -70,9 +67,9 @@ export function MaintenancePage() {
                 <NextDue plan={plan} />
               </Td>
               <Td>{plan.status && <MaintenanceStatusBadge status={plan.status} />}</Td>
-            </tr>
+            </Tr>
           ))}
-        </tbody>
+        </TableBody>
       </Table>
     </div>
   )

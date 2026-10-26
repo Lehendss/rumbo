@@ -3,10 +3,10 @@ import { vehicleStatusLabels } from '../lib/labels'
 import { Badge, type Tone } from './Badge'
 
 const statusTones: Record<VehicleStatus, Tone> = {
-  active: 'green',
-  in_shop: 'amber',
-  out_of_service: 'red',
-  retired: 'slate',
+  active: 'success',
+  in_shop: 'warning',
+  out_of_service: 'danger',
+  retired: 'neutral',
 }
 
 export function VehicleStatusBadge({ status }: { status: VehicleStatus }) {

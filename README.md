@@ -14,7 +14,7 @@ y Guayaquil:
 Tecnología:
 
 - **Backend:** Python 3.12, FastAPI, SQLAlchemy 2, SQLite.
-- **Frontend:** React, TypeScript, Vite, Tailwind CSS.
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS y [Kumo](https://kumo-ui.com) (sistema de diseño). Los componentes compartidos están en `src/components/` (`ui.tsx` reúne los controles); `npm run lint` rechaza colores sueltos de Tailwind: usa los tokens de Kumo.
 
 ## Requisitos
 

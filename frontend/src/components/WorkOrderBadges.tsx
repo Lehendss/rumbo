@@ -3,16 +3,16 @@ import { priorityLabels, workOrderStatusLabels } from '../lib/labels'
 import { Badge, type Tone } from './Badge'
 
 const statusTones: Record<WorkOrderStatus, Tone> = {
-  open: 'blue',
-  in_progress: 'amber',
-  completed: 'green',
-  cancelled: 'slate',
+  open: 'info',
+  in_progress: 'warning',
+  completed: 'success',
+  cancelled: 'neutral',
 }
 
 const priorityTones: Record<Priority, Tone> = {
-  low: 'slate',
-  medium: 'blue',
-  high: 'red',
+  low: 'neutral',
+  medium: 'info',
+  high: 'danger',
 }
 
 export function WorkOrderStatusBadge({ status }: { status: WorkOrderStatus }) {

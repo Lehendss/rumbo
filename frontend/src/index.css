@@ -1,9 +1,9 @@
+/* Kumo (sistema de diseño de Cloudflare) sobre Tailwind v4. El orden importa: los tokens de Kumo
+   van antes de Tailwind, y Tailwind tiene que escanear los componentes de Kumo en node_modules. */
+@source "../node_modules/@cloudflare/kumo/dist/**/*.{js,jsx,ts,tsx}";
+@import "@cloudflare/kumo/styles/tailwind";
 @import "tailwindcss";
 
-@theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-}
-
 body {
-  @apply bg-slate-50 text-slate-800 antialiased;
+  @apply bg-kumo-canvas text-kumo-default antialiased;
 }

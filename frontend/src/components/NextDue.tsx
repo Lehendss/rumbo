@@ -12,5 +12,5 @@ export function NextDue({ plan }: { plan: MaintenancePlan }) {
   if (plan.km_left != null) {
     parts.push(plan.km_left >= 0 ? `en ${formatKm(plan.km_left)}` : `pasado por ${formatKm(-plan.km_left)}`)
   }
-  return <span className="text-slate-600">{parts.join(' · ')}</span>
+  return <span className="text-kumo-subtle">{parts.join(' · ')}</span>
 }

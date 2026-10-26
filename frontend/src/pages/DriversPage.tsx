@@ -1,16 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { Driver } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { Badge } from '../components/Badge'
 import { LicenseBadge } from '../components/LicenseBadge'
 import { PageHeader } from '../components/PageHeader'
-import { EmptyRow, Table, Td, Th } from '../components/Table'
-import { ErrorMessage, Input, Select } from '../components/ui'
+import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
+import { Checkbox, ErrorMessage, Input, Link, LinkButton, Select } from '../components/ui'
 import { formatDate } from '../lib/format'
-import { bases } from '../lib/labels'
+import { baseOptions } from '../lib/labels'
 
 export function DriversPage() {
   const canManage = useCanManageFleet()
@@ -29,58 +28,48 @@ export function DriversPage() {
         title="Conductores"
         actions={
           canManage && (
-            <Link
-              to="/conductores/nuevo"
-              className="rounded-md bg-teal-700 px-3 py-2 text-sm font-medium text-white hover:bg-teal-800"
-            >
+            <LinkButton href="/conductores/nuevo" variant="primary">
               Nuevo conductor
-            </Link>
+            </LinkButton>
           )
         }
       />
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Input
-          className="max-w-xs"
-          placeholder="Buscar por nombre o cédula"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <Select className="max-w-40" value={base} onChange={(e) => setBase(e.target.value)}>
-          <option value="">Todas las sedes</option>
-          {bases.map((b) => (
-            <option key={b}>{b}</option>
-          ))}
-        </Select>
-        <label className="flex items-center gap-2 text-sm text-slate-600">
-          <input
-            type="checkbox"
-            checked={includeInactive}
-            onChange={(e) => setIncludeInactive(e.target.checked)}
-            className="rounded border-slate-300"
+        <div className="w-80">
+          <Input
+            aria-label="Buscar conductor"
+            placeholder="Buscar por nombre o cédula"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
           />
-          Incluir inactivos
-        </label>
+        </div>
+        <Select
+          aria-label="Sede"
+          className="w-40"
+          value={base}
+          onChange={setBase}
+          options={[{ value: '', label: 'Todas las sedes' }, ...baseOptions]}
+        />
+        <Checkbox label="Incluir inactivos" checked={includeInactive} onChange={setIncludeInactive} />
       </div>
       <ErrorMessage error={drivers.error} />
       <Table>
-        <thead>
-          <tr>
-            <Th>Nombre</Th>
-            <Th>Cédula</Th>
-            <Th>Teléfono</Th>
-            <Th>Licencia</Th>
-            <Th>Vence</Th>
-            <Th>Sede</Th>
-            <Th />
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {drivers.isPending && <EmptyRow colSpan={7}>Cargando…</EmptyRow>}
+        <TableHead>
+          <Th>Nombre</Th>
+          <Th>Cédula</Th>
+          <Th>Teléfono</Th>
+          <Th>Licencia</Th>
+          <Th>Vence</Th>
+          <Th>Sede</Th>
+          <Th />
+        </TableHead>
+        <TableBody>
+          {drivers.isPending && <LoadingRow colSpan={7} />}
           {drivers.data?.length === 0 && <EmptyRow colSpan={7}>No hay conductores que coincidan.</EmptyRow>}
           {drivers.data?.map((driver) => (
-            <tr key={driver.id} className="hover:bg-slate-50">
+            <Tr key={driver.id}>
               <Td>
-                <Link to={`/conductores/${driver.id}`} className="font-medium text-teal-700 hover:underline">
+                <Link href={`/conductores/${driver.id}`} className="font-medium">
                   {driver.last_name}, {driver.first_name}
                 </Link>
               </Td>
@@ -93,9 +82,9 @@ export function DriversPage() {
                 {!driver.active && <Badge>Inactivo</Badge>}
                 <LicenseBadge driver={driver} />
               </Td>
-            </tr>
+            </Tr>
           ))}
-        </tbody>
+        </TableBody>
       </Table>
     </div>
   )

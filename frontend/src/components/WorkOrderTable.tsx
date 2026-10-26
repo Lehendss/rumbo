@@ -1,38 +1,36 @@
-import { Link } from 'react-router'
 import type { WorkOrder } from '../api/types'
 import { formatDate, formatMoney } from '../lib/format'
-import { EmptyRow, Table, Td, Th } from './Table'
+import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from './Table'
+import { Link, Muted } from './ui'
 import { PriorityBadge, WorkOrderStatusBadge } from './WorkOrderBadges'
 
 export function WorkOrderTable({ orders, showPlate = true }: { orders?: WorkOrder[]; showPlate?: boolean }) {
   const columns = showPlate ? 8 : 7
   return (
     <Table>
-      <thead>
-        <tr>
-          <Th>Orden</Th>
-          {showPlate && <Th>Placa</Th>}
-          <Th>Descripción</Th>
-          <Th>Prioridad</Th>
-          <Th>Mecánico</Th>
-          <Th>Abierta</Th>
-          <Th className="text-right">Total</Th>
-          <Th>Estado</Th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-slate-100">
-        {orders === undefined && <EmptyRow colSpan={columns}>Cargando…</EmptyRow>}
+      <TableHead>
+        <Th>Orden</Th>
+        {showPlate && <Th>Placa</Th>}
+        <Th>Descripción</Th>
+        <Th>Prioridad</Th>
+        <Th>Mecánico</Th>
+        <Th>Abierta</Th>
+        <Th className="text-right">Total</Th>
+        <Th>Estado</Th>
+      </TableHead>
+      <TableBody>
+        {orders === undefined && <LoadingRow colSpan={columns} />}
         {orders?.length === 0 && <EmptyRow colSpan={columns}>No hay órdenes de trabajo.</EmptyRow>}
         {orders?.map((order) => (
-          <tr key={order.id} className="hover:bg-slate-50">
+          <Tr key={order.id}>
             <Td>
-              <Link to={`/ordenes/${order.id}`} className="font-mono font-medium text-teal-700 hover:underline">
+              <Link href={`/ordenes/${order.id}`} className="font-mono">
                 {order.code}
               </Link>
             </Td>
             {showPlate && (
               <Td>
-                <Link to={`/vehiculos/${order.vehicle_id}`} className="font-mono hover:underline">
+                <Link href={`/vehiculos/${order.vehicle_id}`} variant="current" className="font-mono">
                   {order.plate}
                 </Link>
               </Td>
@@ -41,15 +39,15 @@ export function WorkOrderTable({ orders, showPlate = true }: { orders?: WorkOrde
             <Td>
               <PriorityBadge priority={order.priority} />
             </Td>
-            <Td>{order.assignee_name ?? <span className="text-slate-400">Sin asignar</span>}</Td>
+            <Td>{order.assignee_name ?? <Muted>Sin asignar</Muted>}</Td>
             <Td>{formatDate(order.opened_at)}</Td>
             <Td className="text-right tabular-nums">{formatMoney(order.total_usd)}</Td>
             <Td>
               <WorkOrderStatusBadge status={order.status} />
             </Td>
-          </tr>
+          </Tr>
         ))}
-      </tbody>
+      </TableBody>
     </Table>
   )
 }
