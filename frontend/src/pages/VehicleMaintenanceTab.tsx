@@ -57,7 +57,9 @@ export function VehicleMaintenanceTab() {
           <Th>Último</Th>
           <Th>Próximo</Th>
           <Th>Estado</Th>
-          <Th />
+          <Th>
+            <span className="sr-only">Acciones</span>
+          </Th>
         </TableHead>
         <TableBody>
           {plans.isPending && <LoadingRow colSpan={6} />}

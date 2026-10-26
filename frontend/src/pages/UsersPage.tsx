@@ -33,7 +33,9 @@ export function UsersPage() {
           <Th>Correo</Th>
           <Th>Rol</Th>
           <Th>Estado</Th>
-          <Th />
+          <Th>
+            <span className="sr-only">Acciones</span>
+          </Th>
         </TableHead>
         <TableBody>
           {users.isPending && <LoadingRow colSpan={5} />}
