@@ -7,7 +7,7 @@ import { PageHeader } from '../components/PageHeader'
 import { PAGE_SIZE, Pagination } from '../components/Pagination'
 import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
 import { VehicleStatusBadge } from '../components/VehicleStatusBadge'
-import { ErrorMessage, Input, Link, LinkButton, Select } from '../components/ui'
+import { ErrorMessage, Link, LinkButton, SearchInput, Select } from '../components/ui'
 import { formatKm } from '../lib/format'
 import { baseOptions, toOptions, vehicleStatusLabels, vehicleTypeLabels } from '../lib/labels'
 
@@ -57,7 +57,7 @@ export function VehiclesPage() {
       />
       <div className="mb-4 flex flex-wrap gap-3">
         <div className="w-80">
-          <Input
+          <SearchInput
             aria-label="Buscar vehículo"
             placeholder="Buscar por placa, marca o modelo"
             value={filters.q}

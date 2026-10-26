@@ -7,7 +7,7 @@ import { NextDue } from '../components/NextDue'
 import { PageHeader } from '../components/PageHeader'
 import { PAGE_SIZE, Pagination } from '../components/Pagination'
 import { EmptyRow, LoadingRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
-import { ErrorMessage, Input, Link, Select } from '../components/ui'
+import { ErrorMessage, Link, SearchInput, Select } from '../components/ui'
 import { maintenanceStatusLabels, toOptions } from '../lib/labels'
 
 const statusOptions = [{ value: '', label: 'Todos los estados' }, ...toOptions(maintenanceStatusLabels)]
@@ -28,7 +28,7 @@ export function MaintenancePage() {
       <PageHeader title="Mantenimiento de la flota" />
       <div className="mb-4 flex gap-3">
         <div className="w-80">
-          <Input
+          <SearchInput
             aria-label="Buscar por placa"
             placeholder="Buscar por placa"
             value={search}

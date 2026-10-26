@@ -2,6 +2,7 @@ import {
   Banner,
   Checkbox as KumoCheckbox,
   Input as KumoInput,
+  InputGroup,
   LayerCard,
   LinkButton as KumoLinkButton,
   Loader,
@@ -9,7 +10,7 @@ import {
   Text,
   cn,
 } from '@cloudflare/kumo'
-import { WarningCircleIcon } from '@phosphor-icons/react'
+import { MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import type { ComponentProps, ReactNode } from 'react'
 import type { Option } from '../lib/labels'
 
@@ -25,6 +26,18 @@ export function LinkButton({ variant = 'secondary', ...props }: ComponentProps<t
 /** Campo de texto, número o fecha. Con `label` lleva su etiqueta; sin ella, usa `aria-label`. */
 export function Input({ className, ...props }: ComponentProps<typeof KumoInput>) {
   return <KumoInput className={cn('w-full min-w-0', className)} {...props} />
+}
+
+/** Campo de búsqueda: con la lupa se distingue a primera vista de los filtros que lo acompañan. */
+export function SearchInput({ className, ...props }: ComponentProps<typeof InputGroup.Input>) {
+  return (
+    <InputGroup className={cn('w-full', className)}>
+      <InputGroup.Addon>
+        <MagnifyingGlassIcon size={16} />
+      </InputGroup.Addon>
+      <InputGroup.Input type="search" {...props} />
+    </InputGroup>
+  )
 }
 
 export function Checkbox({
