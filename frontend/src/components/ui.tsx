@@ -97,7 +97,7 @@ export function Card({
         <h2 className="text-kumo-strong">{title}</h2>
         {actions && <div className="flex gap-2">{actions}</div>}
       </LayerCard.Secondary>
-      <LayerCard.Primary className="block p-5">{children}</LayerCard.Primary>
+      <LayerCard.Primary className="block flex-1 p-5">{children}</LayerCard.Primary>
     </LayerCard>
   )
 }
