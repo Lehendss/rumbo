@@ -113,7 +113,7 @@ export function VehiclesPage() {
               <Td>{vehicle.year}</Td>
               <Td>{vehicleTypeLabels[vehicle.type]}</Td>
               <Td>{vehicle.base}</Td>
-              <Td className="text-right tabular-nums">{formatKm(vehicle.odometer_km)}</Td>
+              <Td className="text-right">{formatKm(vehicle.odometer_km)}</Td>
               <Td>
                 <VehicleStatusBadge status={vehicle.status} />
               </Td>

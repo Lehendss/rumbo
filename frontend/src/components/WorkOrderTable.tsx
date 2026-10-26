@@ -41,7 +41,7 @@ export function WorkOrderTable({ orders, showPlate = true }: { orders?: WorkOrde
             </Td>
             <Td>{order.assignee_name ?? <Muted>Sin asignar</Muted>}</Td>
             <Td>{formatDate(order.opened_at)}</Td>
-            <Td className="text-right tabular-nums">{formatMoney(order.total_usd)}</Td>
+            <Td className="text-right">{formatMoney(order.total_usd)}</Td>
             <Td>
               <WorkOrderStatusBadge status={order.status} />
             </Td>

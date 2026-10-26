@@ -303,9 +303,9 @@ function RecordHistory({ vehicleId }: { vehicleId: number }) {
             <Tr key={record.id}>
               <Td>{formatDate(record.performed_on)}</Td>
               <Td>{record.kind_label}</Td>
-              <Td className="text-right tabular-nums">{formatKm(record.odometer_km)}</Td>
+              <Td className="text-right">{formatKm(record.odometer_km)}</Td>
               <Td>{record.shop}</Td>
-              <Td className="text-right tabular-nums">{formatMoney(record.cost_usd)}</Td>
+              <Td className="text-right">{formatMoney(record.cost_usd)}</Td>
               <Td className="whitespace-normal text-kumo-subtle">{record.notes}</Td>
             </Tr>
           ))}

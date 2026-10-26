@@ -102,7 +102,7 @@ function OdometerPanel({ vehicle }: { vehicle: Vehicle }) {
             <Muted>
               {formatDateTime(reading.recorded_at)} · {odometerSourceLabels[reading.source]}
             </Muted>
-            <span className="tabular-nums">{formatKm(reading.reading_km)}</span>
+            <span>{formatKm(reading.reading_km)}</span>
           </li>
         ))}
       </ul>
