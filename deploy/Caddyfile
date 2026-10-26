@@ -1,0 +1,6 @@
+# Rumbo. Servicio systemd "rumbo" en 127.0.0.1:8083; base en /var/lib/rumbo.
+# Se instala como /etc/caddy/sites/rumbo.caddy (lo hace deploy.sh).
+rumbo.167-233-243-251.sslip.io {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:8083
+}

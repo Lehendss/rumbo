@@ -1,0 +1,25 @@
+[Unit]
+Description=Rumbo — gestión de flota (rumbo.167-233-243-251.sslip.io)
+After=network.target
+
+[Service]
+Type=simple
+User=rumbo
+Group=rumbo
+WorkingDirectory=/opt/rumbo/backend
+Environment=RUMBO_DATABASE_PATH=/var/lib/rumbo/rumbo.db
+Environment=RUMBO_COOKIE_SECURE=true
+ExecStart=/opt/rumbo/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8083
+Restart=on-failure
+RestartSec=5
+MemoryMax=256M
+
+# Endurecimiento básico
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/rumbo
+
+[Install]
+WantedBy=multi-user.target
