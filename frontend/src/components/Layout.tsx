@@ -81,7 +81,8 @@ export function Layout() {
         </Sidebar.Footer>
       </Sidebar>
       <div className="min-w-0 flex-1">
-        <header className="flex items-center border-b border-kumo-hairline bg-kumo-base px-4 py-2">
+        {/* Misma altura y borde que la cabecera del menú lateral (Sidebar.Header): las dos líneas coinciden. */}
+        <header className="flex h-[58px] items-center border-b border-kumo-line bg-kumo-base px-4">
           <SidebarToggle />
         </header>
         <main className="p-6">
