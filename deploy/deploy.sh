@@ -9,6 +9,15 @@ set -euo pipefail
 SERVER=${SERVER:-root@167.233.243.251}
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 
+# Se sube lo que hay en esta carpeta, sea cual sea la rama: solo se despliega main,
+# sin cambios pendientes e igual a origin/main.
+no() { echo "No se despliega: $1" >&2; exit 1; }
+git -C "$REPO" fetch -q origin main
+[ "$(git -C "$REPO" rev-parse --abbrev-ref HEAD)" = main ] || no "no estás en main."
+[ -z "$(git -C "$REPO" status --porcelain)" ] || no "hay cambios sin commit."
+[ "$(git -C "$REPO" rev-parse HEAD)" = "$(git -C "$REPO" rev-parse origin/main)" ] \
+  || no "main no está igual a origin/main (falta push o pull)."
+
 (cd "$REPO/frontend" && npm run build)
 
 rsync -az --delete --chown=root:root \
