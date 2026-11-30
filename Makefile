@@ -16,10 +16,14 @@ api:
 web:
 	cd frontend && npm run dev
 
+# Toma el primer par libre desde 8000 y 5173: otra copia del repo (un clon o un
+# worktree) puede estar corriendo ya en esos puertos.
 dev:
-	@trap 'kill 0' INT TERM EXIT; \
-	$(MAKE) --no-print-directory api & \
-	$(MAKE) --no-print-directory web & \
+	@set -- $$(uv run --no-project python scripts/free_ports.py $(API_PORT) $(WEB_PORT)) || exit 1; \
+	echo "==> Rumbo en http://$(notdir $(CURDIR)).localhost:$$2 (API en el puerto $$1)"; \
+	trap 'kill 0' INT TERM EXIT; \
+	$(MAKE) --no-print-directory api API_PORT=$$1 WEB_PORT=$$2 & \
+	$(MAKE) --no-print-directory web API_PORT=$$1 WEB_PORT=$$2 & \
 	wait
 
 test:

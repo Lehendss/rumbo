@@ -26,7 +26,7 @@ Tecnología:
 
 ```sh
 make setup   # instala dependencias, crea la base y carga los datos de prueba
-make dev     # levanta API (puerto 8000) y frontend (puerto 5173)
+make dev     # levanta API (puerto 8000) y frontend (puerto 5173), o el par libre siguiente
 ```
 
 Abre <http://rumbo.localhost:5173> e ingresa con uno de los usuarios demo; la
