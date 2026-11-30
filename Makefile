@@ -4,7 +4,7 @@ SPEED ?= 1
 export RUMBO_API_PORT = $(API_PORT)
 export RUMBO_WEB_PORT = $(WEB_PORT)
 
-.PHONY: setup api web dev test lint seed simulate build start deploy
+.PHONY: setup api web dev test lint seed simulate build start deploy prod-db
 
 setup:
 	cd backend && uv sync && uv run alembic upgrade head && uv run python -m app.seed
@@ -51,3 +51,7 @@ start:
 # Al servidor (167.233.243.251): https://rumbo.167-233-243-251.sslip.io
 deploy:
 	deploy/deploy.sh
+
+# Copia la base de producción a esta copia del repo (requiere acceso SSH al servidor).
+prod-db:
+	deploy/prod-db.sh

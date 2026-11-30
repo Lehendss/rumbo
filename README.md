@@ -115,3 +115,7 @@ archivos del servidor (sitio de Caddy y servicios systemd) están en `deploy/`. 
 del GPS se genera en el servidor la primera vez, en `/etc/rumbo.env`. La
 base vive en `/var/lib/rumbo/rumbo.db`; los datos de prueba se cargan solo la
 primera vez.
+
+Con acceso SSH al servidor, `make prod-db` trae una copia de esa base a
+`backend/rumbo.db` y la migra a la rama actual; la base que había queda al lado,
+como `backend/rumbo-antes-<fecha>.db`. Se ingresa con los usuarios de producción.
