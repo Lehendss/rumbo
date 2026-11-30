@@ -53,7 +53,7 @@ uv run uvicorn app.main:app --reload --port 8000
 
 # en otra terminal
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 

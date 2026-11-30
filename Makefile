@@ -8,7 +8,7 @@ export RUMBO_WEB_PORT = $(WEB_PORT)
 
 setup:
 	cd backend && uv sync && uv run alembic upgrade head && uv run python -m app.seed
-	cd frontend && npm install
+	cd frontend && npm ci
 
 api:
 	cd backend && uv run uvicorn app.main:app --reload --host 127.0.0.1 --port $(API_PORT)
