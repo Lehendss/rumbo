@@ -42,6 +42,10 @@ contraseña de todos es `rumbo2026`:
 
 Si clonaste el repo en otra carpeta, el host es `<carpeta>.localhost`.
 
+Para trabajar en varias ramas a la vez, `make worktree name=<rama>` crea
+`../rumbo-<rama>` con su propia base y la deja lista; ahí `make dev` toma el par
+de puertos libre siguiente. Al fusionar la rama, `git worktree remove` la borra.
+
 Sin `make` (por ejemplo, en Windows):
 
 ```sh
