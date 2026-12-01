@@ -109,7 +109,9 @@ make start   # http://rumbo.localhost:8000
 ```
 
 `make deploy` lo publica en <https://rumbo.167-233-243-251.sslip.io>: compila el
-frontend, copia el código al servidor, migra la base y reinicia el servicio. Los
-archivos del servidor (sitio de Caddy y servicio systemd) están en `deploy/`. La
+frontend, copia el código al servidor, migra la base y reinicia el servicio y el
+simulador del GPS, que en el servidor corre a velocidad real (`rumbo-simulator`). Los
+archivos del servidor (sitio de Caddy y servicios systemd) están en `deploy/`. La clave
+del GPS se genera en el servidor la primera vez, en `/etc/rumbo.env`. La
 base vive en `/var/lib/rumbo/rumbo.db`; los datos de prueba se cargan solo la
 primera vez.

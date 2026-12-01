@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Despliega Rumbo en el servidor: compila el frontend aquí, copia el código a
-# /opt/rumbo, instala dependencias, migra la base y reinicia el servicio.
+# /opt/rumbo, instala dependencias, migra la base y reinicia la app y el simulador del GPS.
 # La primera vez también crea el usuario y carga los datos de prueba.
 #
 #   make deploy            (o deploy/deploy.sh; SERVER=root@otra-ip para otro servidor)
@@ -42,10 +42,18 @@ if [ "$fresh" = yes ]; then
   runuser -u rumbo -- env RUMBO_DATABASE_PATH="$RUMBO_DATABASE_PATH" .venv/bin/python -m app.seed
 fi
 
+# La clave del GPS se genera en el servidor la primera vez y nunca sale de él.
+if [ ! -e /etc/rumbo.env ]; then
+  umask 077
+  echo "RUMBO_DEVICE_KEY=$(openssl rand -hex 24)" > /etc/rumbo.env
+fi
+
 install -m 644 /opt/rumbo/deploy/rumbo.service /etc/systemd/system/rumbo.service
+install -m 644 /opt/rumbo/deploy/rumbo-simulator.service /etc/systemd/system/rumbo-simulator.service
 systemctl daemon-reload
-systemctl enable rumbo >/dev/null 2>&1
+systemctl enable rumbo rumbo-simulator >/dev/null 2>&1
 systemctl restart rumbo
+systemctl restart rumbo-simulator
 
 install -m 644 /opt/rumbo/deploy/Caddyfile /etc/caddy/sites/rumbo.caddy
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
