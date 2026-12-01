@@ -8,6 +8,8 @@ from app.api import (
     auth,
     dashboard,
     drivers,
+    live,
+    telemetry,
     trips,
     users,
     vehicles,
@@ -25,6 +27,8 @@ app.include_router(assignments.router)
 app.include_router(dashboard.router)
 app.include_router(work_orders.router)
 app.include_router(trips.router)
+app.include_router(telemetry.router)
+app.include_router(live.router)
 app.include_router(maintenance.router)
 
 
