@@ -82,3 +82,31 @@ export function greeting(now: Date = new Date()): string {
   if (hour < 19) return 'Buenas tardes'
   return 'Buenas noches'
 }
+
+const timeFormat = new Intl.DateTimeFormat('es-EC', {
+  timeZone: TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+/** 10:30, en hora de Ecuador. */
+export function formatTime(value: string | Date | null | undefined): string {
+  if (!value) return '—'
+  return timeFormat.format(typeof value === 'string' ? new Date(value) : value)
+}
+
+/** "hace 4 s", "hace 3 min", "hace 2 h": para la última señal de un camión. */
+export function formatAgo(value: string | null | undefined, now: Date = new Date()): string {
+  if (!value) return '—'
+  const seconds = Math.max(0, Math.round((now.getTime() - new Date(value).getTime()) / 1000))
+  if (seconds < 60) return `hace ${seconds} s`
+  if (seconds < 3600) return `hace ${Math.floor(seconds / 60)} min`
+  return `hace ${Math.floor(seconds / 3600)} h`
+}
+
+/** Kilos a toneladas con un decimal: 9200 → "9,2 t". Por debajo de una tonelada, en kilos. */
+export function formatWeight(kg: number): string {
+  if (kg < 1000) return `${kmFormat.format(kg)} kg`
+  return `${new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 }).format(kg / 1000)} t`
+}

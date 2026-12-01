@@ -158,4 +158,68 @@ export type Trip = {
   start_km: number
   end_km: number | null
   distance_km: number | null
+  client: string
+  cargo: string
+  weight_kg: number
+}
+
+// «En vivo»: lo que manda GET /api/live y, después, el stream de /api/live/stream.
+
+export type RoadPoint = { name: string; lat: number; lon: number; km: number }
+
+export type LiveRoad = { origin: string; destination: string; km: number; points: RoadPoint[] }
+
+export type LiveCity = { name: string; lat: number; lon: number }
+
+export type LiveIncident = {
+  id: number
+  place: string
+  detail: string
+  delay_minutes: number | null
+  occurred_at: string
+}
+
+export type LiveTrip = {
+  id: number
+  vehicle_id: number
+  plate: string
+  vehicle_type: VehicleType
+  driver_name: string
+  origin: string
+  destination: string
+  departed_at: string
+  client: string
+  cargo: string
+  weight_kg: number
+  km_done: number
+  km_total: number
+  lat: number | null
+  lon: number | null
+  speed_kmh: number | null
+  last_seen_at: string | null
+  near: string
+  eta: string
+  incidents: LiveIncident[]
+}
+
+export type LiveEventKind = 'departed' | 'passed' | 'incident' | 'incident_cleared' | 'arrived'
+
+export type LiveEvent = {
+  id: number
+  trip_id: number
+  plate: string
+  kind: LiveEventKind
+  occurred_at: string
+  place: string
+  detail: string
+  delay_minutes: number | null
+  message: string
+}
+
+export type LiveSnapshot = {
+  server_time: string
+  roads: LiveRoad[]
+  cities: LiveCity[]
+  trips: LiveTrip[]
+  events: LiveEvent[]
 }

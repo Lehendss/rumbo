@@ -1,4 +1,5 @@
 import {
+  BroadcastIcon,
   ClipboardTextIcon,
   IdentificationCardIcon,
   PathIcon,
@@ -26,6 +27,7 @@ export const navGroups: { label?: string; items: NavItem[] }[] = [
   {
     label: 'Operación',
     items: [
+      { to: '/en-vivo', label: 'En vivo', icon: BroadcastIcon },
       { to: '/conductores', label: 'Conductores', icon: IdentificationCardIcon },
       { to: '/viajes', label: 'Viajes', icon: PathIcon },
     ],
