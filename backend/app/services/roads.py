@@ -128,6 +128,12 @@ _ROADS = [
     ),
 ]
 
+# Desde cada sede, cuánto sale cada destino: lo usan los datos de prueba y el simulador.
+ROUTE_WEIGHTS: dict[str, dict[str, int]] = {
+    "Cuenca": {"Guayaquil": 4, "Azogues": 3, "Machala": 2, "Loja": 2, "Paute": 2, "Gualaceo": 2},
+    "Guayaquil": {"Machala": 4, "Cuenca": 3},
+}
+
 CITY_COORDINATES: dict[str, tuple[float, float]] = {
     "Azogues": (-2.740, -78.847),
     "Cuenca": (-2.897, -79.004),

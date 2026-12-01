@@ -1,9 +1,10 @@
 API_PORT ?= 8000
 WEB_PORT ?= 5173
+SPEED ?= 1
 export RUMBO_API_PORT = $(API_PORT)
 export RUMBO_WEB_PORT = $(WEB_PORT)
 
-.PHONY: setup api web dev test lint seed build start deploy
+.PHONY: setup api web dev test lint seed simulate build start deploy
 
 setup:
 	cd backend && uv sync && uv run alembic upgrade head && uv run python -m app.seed
@@ -31,6 +32,10 @@ lint:
 
 seed:
 	cd backend && uv run python -m app.seed
+
+# El GPS de los camiones, simulado, contra la API local. SPEED=30 acelera el tiempo.
+simulate:
+	cd backend && uv run python -m app.simulator --speed $(SPEED) --url http://127.0.0.1:$(API_PORT)
 
 build:
 	cd frontend && npm run build

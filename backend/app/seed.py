@@ -600,17 +600,11 @@ def seed_work_orders(
     db.add_all(work_order for _, work_order in orders)
 
 
-# Rutas desde cada sede: cuánto sale cada destino al sortear. Los km y las horas
-# vienen de las carreteras (app/services/roads.py).
-ROUTE_WEIGHTS = {
-    "Cuenca": {"Guayaquil": 4, "Azogues": 3, "Machala": 2, "Loja": 2, "Paute": 2, "Gualaceo": 2},
-    "Guayaquil": {"Machala": 4, "Cuenca": 3},
-}
-
-
 def routes_from(base: str) -> list[tuple[str, int, float, int]]:
-    """(destino, km, horas, peso al sortear), del destino más frecuente al menos."""
-    weights = ROUTE_WEIGHTS[base]
+    """(destino, km, horas, peso al sortear), del destino más frecuente al menos.
+
+    Los km y las horas vienen de las carreteras (app/services/roads.py)."""
+    weights = roads.ROUTE_WEIGHTS[base]
     found = [
         (r.destination, r.km, r.hours, weights[r.destination])
         for r in roads.destinations_from(base)

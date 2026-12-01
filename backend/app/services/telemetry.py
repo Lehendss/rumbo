@@ -59,6 +59,7 @@ def state(db: Session) -> dict:
                 "vehicle_id": trip.vehicle_id,
                 "plate": trip.vehicle.plate,
                 "vehicle_type": trip.vehicle.type,
+                "base": trip.vehicle.base,
                 "origin": trip.origin,
                 "destination": trip.destination,
                 "departed_at": trip.departed_at,
