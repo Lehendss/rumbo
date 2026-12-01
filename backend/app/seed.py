@@ -29,6 +29,7 @@ from app.models import (
     Vehicle,
     WorkOrder,
 )
+from app.services import roads
 from app.services.cedula import check_digit
 
 DEMO_PASSWORD = "rumbo2026"
@@ -598,21 +599,25 @@ def seed_work_orders(
     db.add_all(work_order for _, work_order in orders)
 
 
-# Rutas desde cada sede: (destino, km, horas de viaje, peso al sortear).
-ROUTES = {
-    "Cuenca": [
-        ("Guayaquil", 200, 4.0, 4),
-        ("Azogues", 35, 0.8, 3),
-        ("Machala", 165, 3.5, 2),
-        ("Loja", 210, 4.5, 2),
-        ("Quito", 450, 9.0, 1),
-    ],
-    "Guayaquil": [
-        ("Machala", 185, 3.0, 4),
-        ("Cuenca", 200, 4.0, 3),
-        ("Quito", 420, 8.0, 2),
-    ],
+# Rutas desde cada sede: cuánto sale cada destino al sortear. Los km y las horas
+# vienen de las carreteras (app/services/roads.py).
+ROUTE_WEIGHTS = {
+    "Cuenca": {"Guayaquil": 4, "Azogues": 3, "Machala": 2, "Loja": 2, "Paute": 2, "Gualaceo": 2},
+    "Guayaquil": {"Machala": 4, "Cuenca": 3},
 }
+
+
+def routes_from(base: str) -> list[tuple[str, int, float, int]]:
+    """(destino, km, horas, peso al sortear), del destino más frecuente al menos."""
+    weights = ROUTE_WEIGHTS[base]
+    found = [
+        (r.destination, r.km, r.hours, weights[r.destination])
+        for r in roads.destinations_from(base)
+        if r.destination in weights
+    ]
+    return sorted(found, key=lambda r: -r[3])
+
+
 # Días entre un viaje y el siguiente: los camiones salen más seguido.
 TRIP_GAP_DAYS = {"heavy_truck": (1, 3), "light_truck": (1, 4), "van": (2, 6), "pickup": (3, 8)}
 
@@ -661,7 +666,7 @@ def seed_trips(
             last_day = today - timedelta(days=60)
         elif vehicle.status == "in_shop":
             last_day = today - timedelta(days=4)
-        routes = ROUTES[vehicle.base]
+        routes = routes_from(vehicle.base)
         day = today - timedelta(days=180)
         odometer = km_on(vehicle, day, today)
         while day < last_day:

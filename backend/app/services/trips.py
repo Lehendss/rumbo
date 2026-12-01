@@ -15,7 +15,7 @@ from app.clock import LOCAL_TZ
 from app.models import Driver, OdometerReading, Trip, Vehicle
 from app.services.assignments import assignment_on
 
-CITIES = ("Azogues", "Cuenca", "Guayaquil", "Loja", "Machala", "Quito")
+CITIES = ("Azogues", "Cuenca", "Gualaceo", "Guayaquil", "Loja", "Machala", "Paute")
 
 
 class TripError(ValueError):

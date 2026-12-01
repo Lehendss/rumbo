@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-City = Literal["Azogues", "Cuenca", "Guayaquil", "Loja", "Machala", "Quito"]
+City = Literal["Azogues", "Cuenca", "Gualaceo", "Guayaquil", "Loja", "Machala", "Paute"]
 
 
 class TripCreate(BaseModel):
