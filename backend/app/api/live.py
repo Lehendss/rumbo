@@ -3,13 +3,17 @@
 import asyncio
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.auth import CurrentUser
+from app.auth import CurrentUser, require_role
+from app.clock import utcnow
 from app.db import get_db
-from app.schemas.live import LiveSnapshot
+from app.models import User
+from app.schemas.live import LiveSnapshot, SimulationOut
+from app.services import simulation
 from app.services.broadcast import broadcaster
 from app.services.live import snapshot
 
@@ -46,3 +50,28 @@ async def stream(request: Request, user: CurrentUser) -> StreamingResponse:
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+# La velocidad del simulador: un control de desarrollo, solo para administradores.
+Admin = Annotated[User, Depends(require_role("admin"))]
+
+
+class SimulationIn(BaseModel):
+    speed: int
+
+
+@router.get("/simulation", response_model=SimulationOut)
+def get_simulation(user: Admin) -> dict:
+    return simulation.view(simulation.control.current(utcnow()))
+
+
+@router.put("/simulation", response_model=SimulationOut)
+def set_simulation(data: SimulationIn, user: Admin) -> dict:
+    """Acelera el simulador una hora (o lo devuelve a su velocidad normal, con 1)."""
+    try:
+        boost = simulation.control.set(data.speed, user.name, utcnow())
+    except ValueError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(error)) from error
+    view = simulation.view(boost)
+    broadcaster.publish("simulation", view)
+    return view

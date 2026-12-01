@@ -2,9 +2,11 @@ import { Banner, LayerCard, LayerDialog, Meter, cn } from '@cloudflare/kumo'
 import { WarningIcon } from '@phosphor-icons/react'
 import { useMemo, useState } from 'react'
 import type { LiveEvent, LiveRoad, LiveTrip } from '../api/types'
+import { useAuth } from '../auth/context'
 import { Badge } from '../components/Badge'
 import { LiveMap } from '../components/LiveMap'
 import { PageHeader } from '../components/PageHeader'
+import { SimulationControl } from '../components/SimulationControl'
 import { EmptyRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
 import { ErrorMessage, Loading, Muted, SectionTitle } from '../components/ui'
 import { formatAgo, formatKm, formatTime, formatWeight } from '../lib/format'
@@ -15,6 +17,7 @@ import { useLive, useNow, type Connection } from '../lib/useLive'
 export function LivePage() {
   const live = useLive()
   const now = useNow()
+  const isAdmin = useAuth().hasRole('admin')
   const [highlighted, setHighlighted] = useState<number | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   // El viaje abierto en el diálogo sigue actualizándose; si llega a destino mientras se mira,
@@ -36,7 +39,15 @@ export function LivePage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="En vivo" actions={<ConnectionStatus connection={live.connection} />} />
+      <PageHeader
+        title="En vivo"
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            {isAdmin && <SimulationControl />}
+            <ConnectionStatus connection={live.connection} />
+          </div>
+        }
+      />
 
       <div className="flex flex-wrap gap-x-10 gap-y-3">
         <Stat label="En ruta" value={String(trips.length)} />
@@ -214,8 +225,13 @@ function TripRow({
         <DirectionArrow angle={angle} warning={!!incident} />
       </span>
       <span className="flex min-w-0 items-center gap-1.5">
-        <span className="truncate font-medium text-kumo-strong">→ {trip.destination}</span>
-        {incident && <Badge tone="warning">{shortIncident(incident.detail)}</Badge>}
+        {/* El destino no se corta; si no cabe todo, se corta la etiqueta del incidente. */}
+        <span className="shrink-0 font-medium text-kumo-strong">→ {trip.destination}</span>
+        {incident && (
+          <span className="min-w-0 truncate" title={incident.detail}>
+            <Badge tone="warning">{shortIncident(incident.detail)}</Badge>
+          </span>
+        )}
       </span>
       <span className="font-semibold text-kumo-strong tabular-nums">{formatTime(trip.eta)}</span>
       <span className="truncate text-sm text-kumo-subtle">

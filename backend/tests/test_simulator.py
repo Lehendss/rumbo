@@ -1,5 +1,5 @@
 import random
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -109,8 +109,7 @@ def test_incidents_happen_and_clear(simulator, db, on_duty, client):
         if run.incident:
             break
     assert run.incident is not None
-    sim.started_at += timedelta(hours=2)  # pasa el tiempo: el incidente se despeja
-    sim.advance(run, seconds=10)
+    sim.advance(run, seconds=2 * 3600)  # pasan dos horas simuladas: el incidente se despeja
 
     incident = db.query(TripEvent).filter_by(kind="incident").first()
     db.refresh(incident)
@@ -135,7 +134,7 @@ def test_away_from_base_a_truck_mostly_heads_home(simulator, on_duty):
 def test_no_departures_at_night_in_real_time(simulator, on_duty):
     on_duty()
     sim = simulator(speed=1)
-    sim.started_at = sim.started_at.replace(hour=5, minute=0)  # 00:00 en Ecuador
+    sim.clock = lambda: datetime(2026, 12, 1, 5, 0, tzinfo=UTC)  # 00:00 en Ecuador
 
     assert not sim.in_service_hours()
     sim.speed = 30

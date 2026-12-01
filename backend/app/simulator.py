@@ -11,7 +11,9 @@ Habla con la API por HTTP, como lo haría un equipo de verdad, con la clave del 
     make simulate SPEED=30
 
 --speed acelera el tiempo simulado: a 30× un viaje de 4 horas dura 8 minutos. Con la
-misma --seed, el simulador toma las mismas decisiones.
+misma --seed, el simulador toma las mismas decisiones. Un administrador puede además
+acelerarlo una hora desde «En vivo»: cada pocos segundos el simulador pregunta a la API
+a qué velocidad ir (GET /api/telemetry/simulation).
 
 Solo usa la biblioteca estándar para HTTP: en el servidor no hace falta instalar nada.
 """
@@ -25,6 +27,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -60,6 +63,8 @@ DEPARTURE_EVERY = timedelta(minutes=10)
 REST_AFTER_ARRIVAL = (timedelta(hours=1), timedelta(hours=3))
 # Cada cuánto (tiempo real) vuelve a pedir el estado: viajes abiertos o cerrados a mano.
 REFRESH_EVERY_SECONDS = 300
+# Cada cuánto (tiempo real) pregunta si un administrador lo aceleró desde «En vivo».
+SPEED_EVERY_SECONDS = 5
 # Lo que puede avanzar un viaje sin posiciones al retomarlo: no llega solo.
 MAX_ESTIMATED_PROGRESS = 0.9
 
@@ -115,7 +120,7 @@ def parse_time(value: str | None) -> datetime | None:
 class Incident:
     id: int
     detail: str
-    until: datetime  # tiempo simulado
+    left: float  # segundos simulados hasta que se despeje
     pace: float  # 0: detenido; 0.4: avanza despacio
 
 
@@ -149,7 +154,7 @@ class Idle:
     base: str
     city: str
     has_driver: bool
-    rest_until: datetime
+    rest: float  # segundos simulados de descanso que le quedan
 
 
 @dataclass
@@ -157,8 +162,9 @@ class Simulator:
     api: Api
     speed: float
     rng: random.Random
-    started_real: float = field(default_factory=time.monotonic)
-    started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    # Siempre la hora real: la velocidad solo hace correr más rápido los viajes, los
+    # incidentes y los descansos, que se llevan como cuentas regresivas.
+    clock: Callable[[], datetime] = field(default=lambda: datetime.now(UTC))
     runs: dict[int, Run] = field(default_factory=dict)
     idle: dict[int, Idle] = field(default_factory=dict)
     next_target: int = 7
@@ -166,9 +172,7 @@ class Simulator:
     # --- Tiempo -------------------------------------------------------------------
 
     def now(self) -> datetime:
-        """La hora simulada: la real a 1×, adelantándose a más velocidad."""
-        elapsed = time.monotonic() - self.started_real
-        return self.started_at + timedelta(seconds=elapsed * self.speed)
+        return self.clock()
 
     def say(self, message: str) -> None:
         clock = self.now().astimezone(LOCAL_TZ).strftime("%H:%M")
@@ -213,9 +217,7 @@ class Simulator:
             )
             for incident in trip["incidents"]:
                 minutes = incident["delay_minutes"] or self.rng.randint(5, 15)
-                run.incident = Incident(
-                    incident["id"], incident["detail"], now + timedelta(minutes=minutes), 0.0
-                )
+                run.incident = Incident(incident["id"], incident["detail"], minutes * 60.0, 0.0)
             self.runs[trip["id"]] = run
             self.say(f"{run.plate} en ruta {road.origin} → {road.destination}, km {km:.0f}")
         for trip_id in list(self.runs):
@@ -226,9 +228,12 @@ class Simulator:
         self.idle = {}
         for vehicle in state["vehicles"]:
             arrived = parse_time(vehicle["last_arrived_at"])
-            rest_until = known[vehicle["id"]].rest_until if vehicle["id"] in known else (
-                arrived + timedelta(hours=1) if arrived else now
-            )
+            if vehicle["id"] in known:
+                rest = known[vehicle["id"]].rest
+            elif arrived:
+                rest = max(0.0, (arrived + timedelta(hours=1) - now).total_seconds())
+            else:
+                rest = 0.0
             self.idle[vehicle["id"]] = Idle(
                 vehicle_id=vehicle["id"],
                 plate=vehicle["plate"],
@@ -236,7 +241,7 @@ class Simulator:
                 base=vehicle["base"],
                 city=vehicle["city"],
                 has_driver=vehicle["has_driver"],
-                rest_until=rest_until,
+                rest=rest,
             )
 
     def refresh(self) -> None:
@@ -267,7 +272,7 @@ class Simulator:
                 "delay_minutes": delay,
             },
         )
-        run.incident = Incident(event["id"], detail, self.now() + timedelta(minutes=delay), pace)
+        run.incident = Incident(event["id"], detail, delay * 60.0, pace)
         self.say(f"{run.plate} reporta {detail.lower()} cerca de {place} (+{delay} min)")
 
     def clear_incident(self, run: Run) -> None:
@@ -284,9 +289,10 @@ class Simulator:
         self.say(f"{run.plate}: se despejó {incident.detail.lower()}")
 
     def advance(self, run: Run, seconds: float) -> None:
-        now = self.now()
-        if run.incident and now >= run.incident.until:
-            self.clear_incident(run)
+        if run.incident:
+            run.incident.left -= seconds
+            if run.incident.left <= 0:
+                self.clear_incident(run)
         base = run.speeds[run.segment()]
         target = base * self.rng.uniform(0.85, 1.12)
         if run.incident:
@@ -329,7 +335,7 @@ class Simulator:
             self.say(f"{run.plate}: no se pudo cerrar el viaje ({error.detail})")
         del self.runs[run.trip_id]
         low, high = REST_AFTER_ARRIVAL
-        rest = low + (high - low) * self.rng.random()
+        rest = (low + (high - low) * self.rng.random()).total_seconds()
         self.idle[run.vehicle_id] = Idle(
             vehicle_id=run.vehicle_id,
             plate=run.plate,
@@ -337,7 +343,7 @@ class Simulator:
             base=run.base,
             city=run.road.destination,
             has_driver=True,
-            rest_until=self.now() + rest,
+            rest=rest,
         )
         self.say(f"{run.plate} llegó a {run.road.destination}")
 
@@ -369,14 +375,13 @@ class Simulator:
         chance = seconds / DEPARTURE_EVERY.total_seconds()
         if self.rng.random() >= chance:
             return
-        now = self.now()
-        ready = [v for v in self.idle.values() if v.has_driver and v.rest_until <= now]
+        ready = [v for v in self.idle.values() if v.has_driver and v.rest <= 0]
         if not ready:
             return
         vehicle = self.rng.choice(ready)
         destination = self.pick_destination(vehicle)
         if destination is None:
-            vehicle.rest_until = now + timedelta(hours=1)
+            vehicle.rest = 3600.0
             return
         try:
             trip = self.api.call(
@@ -386,7 +391,7 @@ class Simulator:
             )
         except ApiError as error:
             self.say(f"{vehicle.plate} no sale: {error.detail}")
-            vehicle.rest_until = now + timedelta(hours=1)
+            vehicle.rest = 3600.0
             return
         road = roads.road(trip["origin"], trip["destination"])
         del self.idle[vehicle.vehicle_id]
@@ -409,6 +414,9 @@ class Simulator:
     # --- Bucle ----------------------------------------------------------------------
 
     def tick(self, seconds: float) -> None:
+        """Avanza `seconds` de tiempo simulado (los reales por la velocidad)."""
+        for vehicle in self.idle.values():
+            vehicle.rest -= seconds
         for run in list(self.runs.values()):
             try:
                 self.advance(run, seconds)
@@ -417,6 +425,18 @@ class Simulator:
                 self.say(f"{run.plate}: {error.detail}")
                 self.runs.pop(run.trip_id, None)
         self.maybe_depart(seconds)
+
+
+def requested_speed(api: Api, default: float) -> float:
+    """La velocidad pedida desde «En vivo», o la propia si nadie lo aceleró.
+
+    Si la API todavía no conoce el control (una versión anterior), sigue con la propia.
+    """
+    try:
+        speed = api.call("GET", "/simulation")["speed"]
+    except ApiError:
+        return default
+    return default if speed is None else float(speed)
 
 
 def run(args: argparse.Namespace) -> None:
@@ -430,6 +450,7 @@ def run(args: argparse.Namespace) -> None:
     loaded = False
     last_refresh = time.monotonic()
     last_tick = time.monotonic()
+    last_speed_check = 0.0
     while True:
         try:
             if not loaded or time.monotonic() - last_refresh > REFRESH_EVERY_SECONDS:
@@ -439,9 +460,15 @@ def run(args: argparse.Namespace) -> None:
                 loaded = True
                 last_refresh = time.monotonic()
                 last_tick = time.monotonic()
+            if time.monotonic() - last_speed_check > SPEED_EVERY_SECONDS:
+                speed = requested_speed(api, args.speed)
+                if speed != sim.speed:
+                    sim.say(f"Velocidad: {speed:g}×")
+                    sim.speed = speed
+                last_speed_check = time.monotonic()
             time.sleep(args.tick)
             now = time.monotonic()
-            sim.tick((now - last_tick) * args.speed)
+            sim.tick((now - last_tick) * sim.speed)
             last_tick = now
             backoff = 1.0
         except ApiDown as error:

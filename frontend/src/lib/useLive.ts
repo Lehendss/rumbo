@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
-import type { LiveEvent, LiveSnapshot, LiveTrip } from '../api/types'
+import type { LiveEvent, LiveSnapshot, LiveTrip, Simulation } from '../api/types'
 
 const KEY = ['live']
+export const SIMULATION_KEY = ['live', 'simulation']
 const MAX_EVENTS = 40
 
 export type Connection = 'connecting' | 'live' | 'reconnecting'
@@ -51,6 +52,10 @@ export function useLive() {
         ...data,
         events: [event, ...data.events.filter((e) => e.id !== event.id)].slice(0, MAX_EVENTS),
       }))
+    })
+    // Alguien cambió la velocidad del simulador: los demás administradores lo ven al momento.
+    source.addEventListener('simulation', (message) => {
+      queryClient.setQueryData<Simulation>(SIMULATION_KEY, JSON.parse(message.data))
     })
     source.addEventListener('closed', (message) => {
       const { id } = JSON.parse(message.data) as { id: number }
