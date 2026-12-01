@@ -57,6 +57,23 @@ npm install
 npm run dev
 ```
 
+## Simulador del GPS
+
+La pantalla **En vivo** muestra los viajes en curso a medida que los camiones mandan
+su posición. Sin camiones de verdad, el simulador hace de GPS: mueve los viajes
+abiertos por sus carreteras, reporta incidentes (derrumbes y neblina en la sierra,
+controles, llantas ponchadas), cierra los viajes al llegar y despacha camiones nuevos.
+
+```sh
+make dev               # en una terminal
+make simulate          # en otra: tiempo real
+make simulate SPEED=30 # acelerado: un viaje de 4 horas dura 8 minutos
+```
+
+Habla con la API por HTTP con la clave del equipo, `RUMBO_DEVICE_KEY` (en desarrollo,
+`rumbo-dev-gps`). En producción la clave se define en el entorno del servicio y el
+simulador la lee de la misma variable.
+
 ## Tests y lint
 
 ```sh
@@ -73,6 +90,7 @@ backend/
   app/schemas/      esquemas Pydantic
   app/services/     reglas de negocio
   app/maintenance.py  planes y registros de mantenimiento
+  app/simulator.py  simulador del GPS de la flota
   migrations/       migraciones de Alembic
   tests/
 frontend/
@@ -91,7 +109,9 @@ make start   # http://rumbo.localhost:8000
 ```
 
 `make deploy` lo publica en <https://rumbo.167-233-243-251.sslip.io>: compila el
-frontend, copia el código al servidor, migra la base y reinicia el servicio. Los
-archivos del servidor (sitio de Caddy y servicio systemd) están en `deploy/`. La
+frontend, copia el código al servidor, migra la base y reinicia el servicio y el
+simulador del GPS, que en el servidor corre a velocidad real (`rumbo-simulator`). Los
+archivos del servidor (sitio de Caddy y servicios systemd) están en `deploy/`. La clave
+del GPS se genera en el servidor la primera vez, en `/etc/rumbo.env`. La
 base vive en `/var/lib/rumbo/rumbo.db`; los datos de prueba se cargan solo la
 primera vez.

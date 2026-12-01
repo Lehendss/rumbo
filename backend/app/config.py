@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     dev_host: str = f"{REPO_DIR.name}.localhost"
     # Build del frontend (npm run build). Si existe, FastAPI lo sirve en "/".
     frontend_dist: Path = REPO_DIR / "frontend" / "dist"
+    # Clave con la que el GPS de los camiones (o el simulador) manda posiciones. En
+    # producción se cambia con RUMBO_DEVICE_KEY.
+    device_key: str = "rumbo-dev-gps"
 
     @property
     def database_url(self) -> str:

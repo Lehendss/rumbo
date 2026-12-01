@@ -8,6 +8,8 @@ from app.api import (
     auth,
     dashboard,
     drivers,
+    live,
+    telemetry,
     trips,
     users,
     vehicles,
@@ -25,14 +27,20 @@ app.include_router(assignments.router)
 app.include_router(dashboard.router)
 app.include_router(work_orders.router)
 app.include_router(trips.router)
+app.include_router(telemetry.router)
+app.include_router(live.router)
 app.include_router(maintenance.router)
 
 
 @app.middleware("http")
 async def redirect_bare_localhost(request: Request, call_next):
-    """localhost a secas comparte cookies con otras apps locales: redirige a <carpeta>.localhost."""
+    """localhost a secas comparte cookies con otras apps locales: redirige a <carpeta>.localhost.
+
+    El GPS (y el simulador) no usa cookies y llama a 127.0.0.1 tal cual: no se redirige.
+    """
     host = request.url.hostname
-    if host in ("localhost", "127.0.0.1") and request.headers.get("host"):
+    device = request.url.path.startswith("/api/telemetry/")
+    if host in ("localhost", "127.0.0.1") and request.headers.get("host") and not device:
         port = f":{request.url.port}" if request.url.port else ""
         target = request.url.replace(netloc=f"{settings.dev_host}{port}")
         return RedirectResponse(str(target), status_code=307)

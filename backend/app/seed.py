@@ -29,6 +29,8 @@ from app.models import (
     Vehicle,
     WorkOrder,
 )
+from app.services import roads
+from app.services.cargo import pick_cargo
 from app.services.cedula import check_digit
 
 DEMO_PASSWORD = "rumbo2026"
@@ -598,21 +600,19 @@ def seed_work_orders(
     db.add_all(work_order for _, work_order in orders)
 
 
-# Rutas desde cada sede: (destino, km, horas de viaje, peso al sortear).
-ROUTES = {
-    "Cuenca": [
-        ("Guayaquil", 200, 4.0, 4),
-        ("Azogues", 35, 0.8, 3),
-        ("Machala", 165, 3.5, 2),
-        ("Loja", 210, 4.5, 2),
-        ("Quito", 450, 9.0, 1),
-    ],
-    "Guayaquil": [
-        ("Machala", 185, 3.0, 4),
-        ("Cuenca", 200, 4.0, 3),
-        ("Quito", 420, 8.0, 2),
-    ],
-}
+def routes_from(base: str) -> list[tuple[str, int, float, int]]:
+    """(destino, km, horas, peso al sortear), del destino más frecuente al menos.
+
+    Los km y las horas vienen de las carreteras (app/services/roads.py)."""
+    weights = roads.ROUTE_WEIGHTS[base]
+    found = [
+        (r.destination, r.km, r.hours, weights[r.destination])
+        for r in roads.destinations_from(base)
+        if r.destination in weights
+    ]
+    return sorted(found, key=lambda r: -r[3])
+
+
 # Días entre un viaje y el siguiente: los camiones salen más seguido.
 TRIP_GAP_DAYS = {"heavy_truck": (1, 3), "light_truck": (1, 4), "van": (2, 6), "pickup": (3, 8)}
 
@@ -637,6 +637,7 @@ def seed_trips(
 
     def trip(vehicle, driver_id, origin, destination, km, hours, day, hour, start_km) -> Trip:
         departed = at_local(day, hour, rng.randint(0, 59))
+        client, cargo, weight_kg = pick_cargo(rng, origin, vehicle.type)
         return Trip(
             vehicle_id=vehicle.id,
             driver_id=driver_id,
@@ -646,6 +647,9 @@ def seed_trips(
             arrived_at=departed + timedelta(hours=hours * rng.uniform(0.9, 1.25)),
             start_km=start_km,
             end_km=start_km + km + rng.randint(-2, 6),
+            client=client,
+            cargo=cargo,
+            weight_kg=weight_kg,
             created_at=departed,
         )
 
@@ -661,7 +665,7 @@ def seed_trips(
             last_day = today - timedelta(days=60)
         elif vehicle.status == "in_shop":
             last_day = today - timedelta(days=4)
-        routes = ROUTES[vehicle.base]
+        routes = routes_from(vehicle.base)
         day = today - timedelta(days=180)
         odometer = km_on(vehicle, day, today)
         while day < last_day:
@@ -689,6 +693,7 @@ def seed_trips(
         if vehicle in on_the_road:
             destination, km, hours, _ = routes[0]
             departed = utcnow() - timedelta(minutes=rng.randint(30, 150))
+            client, cargo, weight_kg = pick_cargo(rng, vehicle.base, vehicle.type)
             trips.append(
                 Trip(
                     vehicle_id=vehicle.id,
@@ -697,6 +702,9 @@ def seed_trips(
                     destination=destination,
                     departed_at=departed,
                     start_km=vehicle.odometer_km,
+                    client=client,
+                    cargo=cargo,
+                    weight_kg=weight_kg,
                     created_at=departed,
                 )
             )

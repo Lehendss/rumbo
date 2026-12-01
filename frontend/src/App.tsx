@@ -7,6 +7,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { DriverDetailPage } from './pages/DriverDetailPage'
 import { DriverFormPage } from './pages/DriverFormPage'
 import { DriversPage } from './pages/DriversPage'
+import { LivePage } from './pages/LivePage'
 import { LoginPage } from './pages/LoginPage'
 import { TripsPage } from './pages/TripsPage'
 import { UsersPage } from './pages/UsersPage'
@@ -63,6 +64,7 @@ function AppRoutes() {
         <Route path="ordenes" element={<WorkOrdersPage />} />
         <Route path="ordenes/nueva" element={<WorkOrderFormPage />} />
         <Route path="ordenes/:id" element={<WorkOrderDetailPage />} />
+        <Route path="en-vivo" element={<LivePage />} />
         <Route path="viajes" element={<TripsPage />} />
         <Route path="conductores" element={<DriversPage />} />
         <Route path="conductores/nuevo" element={<DriverFormPage />} />

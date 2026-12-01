@@ -15,7 +15,7 @@ from app.clock import LOCAL_TZ
 from app.models import Driver, OdometerReading, Trip, Vehicle
 from app.services.assignments import assignment_on
 
-CITIES = ("Azogues", "Cuenca", "Guayaquil", "Loja", "Machala", "Quito")
+CITIES = ("Azogues", "Cuenca", "Gualaceo", "Guayaquil", "Loja", "Machala", "Paute")
 
 
 class TripError(ValueError):
@@ -30,6 +30,9 @@ def open_trip(
     destination: str,
     departed_at: datetime,
     start_km: int | None = None,
+    client: str = "",
+    cargo: str = "",
+    weight_kg: int = 0,
 ) -> Trip:
     if origin == destination:
         raise TripError("El origen y el destino son la misma ciudad")
@@ -53,6 +56,9 @@ def open_trip(
         destination=destination,
         departed_at=departed_at,
         start_km=vehicle.odometer_km if start_km is None else start_km,
+        client=client,
+        cargo=cargo,
+        weight_kg=weight_kg,
     )
     db.add(trip)
     return trip

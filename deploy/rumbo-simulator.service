@@ -1,0 +1,26 @@
+[Unit]
+Description=Rumbo — simulador del GPS de la flota (alimenta «En vivo»)
+After=rumbo.service
+Wants=rumbo.service
+
+[Service]
+Type=simple
+User=rumbo
+Group=rumbo
+WorkingDirectory=/opt/rumbo/backend
+# RUMBO_DEVICE_KEY: la clave con la que el «GPS» le habla a la API. La genera deploy.sh.
+EnvironmentFile=/etc/rumbo.env
+# A velocidad real: los camiones salen de 05:00 a 19:00, hora de Ecuador.
+ExecStart=/opt/rumbo/backend/.venv/bin/python -m app.simulator --url http://127.0.0.1:8083 --speed 1
+Restart=always
+RestartSec=10
+MemoryMax=128M
+
+# Endurecimiento básico
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

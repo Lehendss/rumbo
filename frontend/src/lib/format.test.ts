@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatDateTime, formatDays, formatKm, formatMoney, greeting } from './format'
+import { formatAgo, formatDate, formatDateTime, formatDays, formatKm, formatMoney, formatTime, formatWeight, greeting } from './format'
 
 describe('formatKm', () => {
   it('separa los miles con punto', () => {
@@ -39,5 +39,28 @@ describe('greeting', () => {
     expect(greeting(new Date('2026-10-12T13:00:00Z'))).toBe('Buenos días')
     expect(greeting(new Date('2026-10-12T20:00:00Z'))).toBe('Buenas tardes')
     expect(greeting(new Date('2026-10-13T01:30:00Z'))).toBe('Buenas noches')
+  })
+})
+
+describe('formatTime', () => {
+  it('muestra la hora de Ecuador', () => {
+    expect(formatTime('2026-03-06T15:30:00Z')).toBe('10:30')
+  })
+})
+
+describe('formatAgo', () => {
+  const now = new Date('2026-03-06T15:30:00Z')
+  it('cuenta segundos, minutos y horas', () => {
+    expect(formatAgo('2026-03-06T15:29:56Z', now)).toBe('hace 4 s')
+    expect(formatAgo('2026-03-06T15:27:00Z', now)).toBe('hace 3 min')
+    expect(formatAgo('2026-03-06T13:00:00Z', now)).toBe('hace 2 h')
+  })
+})
+
+describe('formatWeight', () => {
+  it('pasa a toneladas desde mil kilos', () => {
+    expect(formatWeight(9200)).toBe('9,2 t')
+    expect(formatWeight(12000)).toBe('12 t')
+    expect(formatWeight(850)).toBe('850 kg')
   })
 })
