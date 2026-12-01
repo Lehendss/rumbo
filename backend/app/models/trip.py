@@ -23,6 +23,10 @@ class Trip(Base):
     arrived_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     start_km: Mapped[int]
     end_km: Mapped[int | None]
+    # Qué lleva: el cliente que despacha, la carga y su peso.
+    client: Mapped[str] = mapped_column(String(120), default="")
+    cargo: Mapped[str] = mapped_column(String(120), default="")
+    weight_kg: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     vehicle: Mapped[Vehicle] = relationship()

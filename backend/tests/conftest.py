@@ -69,3 +69,43 @@ def login(client: TestClient, make_user):
         return user
 
     return _login
+
+
+@pytest.fixture
+def on_duty(db: Session):
+    """Un camión activo en Cuenca con su conductor asignado desde hace un mes."""
+    from datetime import date, timedelta
+
+    from app.clock import local_today
+    from app.models import Assignment, Driver, Vehicle
+
+    def _on_duty(plate: str = "ABC-1234", cedula: str = "0103456786", base: str = "Cuenca"):
+        vehicle = Vehicle(
+            plate=plate,
+            make="Hino",
+            model="Serie 500 GH",
+            year=2021,
+            type="heavy_truck",
+            base=base,
+            odometer_km=120_000,
+            status="active",
+        )
+        driver = Driver(
+            first_name="Marco",
+            last_name="Pesántez",
+            cedula=cedula,
+            license_type="E",
+            license_expires_on=date(2030, 1, 1),
+            base=base,
+        )
+        db.add_all([vehicle, driver])
+        db.flush()
+        db.add(
+            Assignment(
+                driver=driver, vehicle=vehicle, starts_on=local_today() - timedelta(days=30)
+            )
+        )
+        db.commit()
+        return vehicle, driver
+
+    return _on_duty

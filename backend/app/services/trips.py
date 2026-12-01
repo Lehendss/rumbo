@@ -30,6 +30,9 @@ def open_trip(
     destination: str,
     departed_at: datetime,
     start_km: int | None = None,
+    client: str = "",
+    cargo: str = "",
+    weight_kg: int = 0,
 ) -> Trip:
     if origin == destination:
         raise TripError("El origen y el destino son la misma ciudad")
@@ -53,6 +56,9 @@ def open_trip(
         destination=destination,
         departed_at=departed_at,
         start_km=vehicle.odometer_km if start_km is None else start_km,
+        client=client,
+        cargo=cargo,
+        weight_kg=weight_kg,
     )
     db.add(trip)
     return trip

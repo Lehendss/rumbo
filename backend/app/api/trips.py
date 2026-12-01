@@ -70,6 +70,9 @@ def create_trip(data: TripCreate, db: Db, user: FleetManager) -> TripOut:
             data.destination,
             data.departed_at,
             data.start_km,
+            data.client,
+            data.cargo,
+            data.weight_kg,
         )
     except TripError as error:
         raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error

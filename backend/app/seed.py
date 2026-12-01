@@ -30,6 +30,7 @@ from app.models import (
     WorkOrder,
 )
 from app.services import roads
+from app.services.cargo import pick_cargo
 from app.services.cedula import check_digit
 
 DEMO_PASSWORD = "rumbo2026"
@@ -642,6 +643,7 @@ def seed_trips(
 
     def trip(vehicle, driver_id, origin, destination, km, hours, day, hour, start_km) -> Trip:
         departed = at_local(day, hour, rng.randint(0, 59))
+        client, cargo, weight_kg = pick_cargo(rng, origin, vehicle.type)
         return Trip(
             vehicle_id=vehicle.id,
             driver_id=driver_id,
@@ -651,6 +653,9 @@ def seed_trips(
             arrived_at=departed + timedelta(hours=hours * rng.uniform(0.9, 1.25)),
             start_km=start_km,
             end_km=start_km + km + rng.randint(-2, 6),
+            client=client,
+            cargo=cargo,
+            weight_kg=weight_kg,
             created_at=departed,
         )
 
@@ -694,6 +699,7 @@ def seed_trips(
         if vehicle in on_the_road:
             destination, km, hours, _ = routes[0]
             departed = utcnow() - timedelta(minutes=rng.randint(30, 150))
+            client, cargo, weight_kg = pick_cargo(rng, vehicle.base, vehicle.type)
             trips.append(
                 Trip(
                     vehicle_id=vehicle.id,
@@ -702,6 +708,9 @@ def seed_trips(
                     destination=destination,
                     departed_at=departed,
                     start_km=vehicle.odometer_km,
+                    client=client,
+                    cargo=cargo,
+                    weight_kg=weight_kg,
                     created_at=departed,
                 )
             )
