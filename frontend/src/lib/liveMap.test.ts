@@ -87,6 +87,13 @@ describe('labelPlacer', () => {
     expect(placer.place(200, 200, 'Jadán', 11, 6, { force: true })).not.toBeNull()
   })
 
+  it('una obligatoria sin lugar libre se queda dentro del dibujo', () => {
+    const placer = labelPlacer(400, 400)
+    placer.block(20, 200, 30) // todo alrededor ocupado, y a la izquierda no hay espacio
+    const placed = placer.place(20, 200, 'Guayaquil', 14, 11, { force: true, left: true })
+    expect(placed?.anchor).not.toBe('end')
+  })
+
   it('prueba primero a la izquierda si se lo piden', () => {
     expect(labelPlacer(400, 400).place(200, 200, 'Machala', 13, 11, { left: true })?.anchor).toBe('end')
   })
