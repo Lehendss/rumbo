@@ -1,5 +1,6 @@
 import { Sidebar, useSidebar } from '@cloudflare/kumo'
-import { SignOutIcon } from '@phosphor-icons/react'
+import { ListIcon, SignOutIcon } from '@phosphor-icons/react'
+import { useEffect } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/context'
 import { roleLabels } from '../lib/labels'
@@ -19,7 +20,10 @@ export function Layout() {
   return (
     <BreadcrumbsProvider>
       <Sidebar.Provider collapsible="icon">
-        <Sidebar className="sticky top-0 h-svh">
+        {/* En el teléfono Kumo dibuja el menú como un panel fijo que entra y sale: el sticky
+            va solo desde md (su corte, 768 px), o el panel oculto ocupa su ancho en la página. */}
+        <Sidebar className="h-svh md:sticky md:top-0">
+          <CloseOnNavigate />
           <Sidebar.Header>
             <img src="/favicon.svg" alt="" className="size-7 shrink-0" />
             <div className="min-w-0 group-data-[state=collapsed]/sidebar:hidden">
@@ -68,11 +72,12 @@ export function Layout() {
         </Sidebar>
         <div className="min-w-0 flex-1">
           {/* Misma altura y borde que la cabecera del menú lateral (Sidebar.Header): las dos líneas coinciden. */}
-          <header className="flex h-[58px] items-center border-b border-kumo-line bg-kumo-base px-6">
+          <header className="flex h-[58px] items-center gap-2 border-b border-kumo-line bg-kumo-base px-4 md:px-6">
+            <MobileMenuButton />
             <TopbarBreadcrumbs />
           </header>
           {/* Hasta 1280 px y centrado: en pantallas anchas las tablas no se estiran hasta perder la fila. */}
-          <main className="p-6">
+          <main className="p-4 md:p-6">
             <div className="mx-auto max-w-7xl">
               <Outlet />
             </div>
@@ -105,4 +110,30 @@ function NavMenu({ items }: { items: NavItem[] }) {
 function SidebarToggle() {
   const { open } = useSidebar()
   return <Sidebar.Trigger aria-label={open ? 'Contraer menú' : 'Expandir menú'} />
+}
+
+/** En el teléfono el menú está oculto: este botón, en la barra superior, lo abre. */
+function MobileMenuButton() {
+  const { isMobile, setOpenMobile } = useSidebar()
+  if (!isMobile) return null
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      shape="square"
+      icon={ListIcon}
+      aria-label="Abrir menú"
+      onClick={() => setOpenMobile(true)}
+    />
+  )
+}
+
+/** En el teléfono, elegir una sección cierra el menú: si no, tapa la pantalla a la que se fue. */
+function CloseOnNavigate() {
+  const { pathname } = useLocation()
+  const { isMobile, setOpenMobile } = useSidebar()
+  useEffect(() => {
+    if (isMobile) setOpenMobile(false)
+  }, [pathname, isMobile, setOpenMobile])
+  return null
 }

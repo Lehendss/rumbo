@@ -42,7 +42,9 @@ export function LiveMap(props: Props) {
   }, [])
 
   return (
-    <div ref={ref} className="relative h-[560px] lg:h-[680px]">
+    // Alto según el ancho: el Austro es más alto que ancho. Con la columna de viajes al lado (lg),
+    // un alto fijo.
+    <div ref={ref} className="relative h-[min(125vw,620px)] lg:h-[680px]">
       {size && size.width > 0 && <MapDrawing {...props} {...size} />}
     </div>
   )
@@ -65,7 +67,10 @@ function MapDrawing({
   const project = useMemo(() => {
     const cuenca = cities.find((c) => c.name === 'Cuenca') ?? cities[0]
     const everything = roads.flatMap((r) => r.points)
-    return fitProjection(lens(cuenca), everything, width, height, narrow ? 24 : 40)
+    // En pantallas angostas, una franja a la derecha para los nombres de Paute y Gualaceo, que
+    // quedan en el borde: sin ella, la etiqueta termina lejos de su punto.
+    const labelRoom = narrow ? 56 : 0
+    return fitProjection(lens(cuenca), everything, width - labelRoom, height, narrow ? 24 : 40)
   }, [roads, cities, width, height, narrow])
 
   const drawing = useMemo(() => {

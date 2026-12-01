@@ -56,28 +56,23 @@ export function LivePage() {
         <Stat label="Carga en ruta" value={formatWeight(load)} />
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0 space-y-6">
-          <LayerCard className="overflow-hidden">
-            <LayerCard.Primary className="block p-0">
-              <LiveMap
-                roads={roads}
-                cities={cities}
-                trips={trips}
-                highlighted={highlighted}
-                onSelect={open}
-                onHighlight={(trip) => setHighlighted(trip?.id ?? null)}
-              />
-            </LayerCard.Primary>
-          </LayerCard>
+      {/* En el teléfono, uno debajo del otro: mapa, viajes, bitácora. Desde lg, los viajes van en
+          una columna a la derecha, al lado del mapa y de la bitácora. */}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-y-6">
+        <LayerCard className="min-w-0 overflow-hidden lg:col-start-1 lg:row-start-1">
+          <LayerCard.Primary className="block p-0">
+            <LiveMap
+              roads={roads}
+              cities={cities}
+              trips={trips}
+              highlighted={highlighted}
+              onSelect={open}
+              onHighlight={(trip) => setHighlighted(trip?.id ?? null)}
+            />
+          </LayerCard.Primary>
+        </LayerCard>
 
-          <div className="space-y-3">
-            <SectionTitle>Bitácora</SectionTitle>
-            <EventTable events={events} />
-          </div>
-        </div>
-
-        <LayerCard className="lg:sticky lg:top-6">
+        <LayerCard className="lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <LayerCard.Secondary className="justify-between">
             <h2 className="text-kumo-strong">Viajes en curso</h2>
             <Muted>por llegada</Muted>
@@ -96,6 +91,11 @@ export function LivePage() {
             ))}
           </LayerCard.Primary>
         </LayerCard>
+
+        <div className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-2">
+          <SectionTitle>Bitácora</SectionTitle>
+          <EventTable events={events} />
+        </div>
       </div>
 
       <TripDialog

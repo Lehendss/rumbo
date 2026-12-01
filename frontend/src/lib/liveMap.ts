@@ -113,6 +113,8 @@ export function labelPlacer(width: number, height: number) {
         [gap - 2, gap + size - 3, 'start'],
         [-gap + 2, gap + size - 3, 'end'],
       ]
+      // Si es obligatoria y no hay lugar libre: la primera posición que al menos quede dentro.
+      let fallback: { placed: Placed; box: Box } | null = null
       for (const [dx, dy, anchor] of candidates) {
         const left = anchor === 'end' ? x + dx - w : anchor === 'middle' ? x + dx - w / 2 : x + dx
         const box: Box = [left - 2, y + dy - size + 2, left + w + 2, y + dy + 3]
@@ -121,8 +123,13 @@ export function labelPlacer(width: number, height: number) {
           taken.push(box)
           return { x: x + dx, y: y + dy, anchor }
         }
+        if (inside) fallback ??= { placed: { x: x + dx, y: y + dy, anchor }, box }
       }
       if (!force) return null
+      if (fallback) {
+        taken.push(fallback.box)
+        return fallback.placed
+      }
       const [dx, dy, anchor] = candidates[0]
       return { x: x + dx, y: y + dy, anchor }
     },
