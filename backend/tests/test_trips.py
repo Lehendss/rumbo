@@ -64,3 +64,26 @@ def test_quito_is_no_longer_a_destination(client, login, on_duty):
 
     assert response.status_code == 422
     assert "Paute" in client.get("/api/trips/cities").json()
+
+
+def test_old_trips_to_cities_no_longer_offered_still_list(client, db, login, on_duty):
+    from app.models import Trip
+
+    login()
+    vehicle, driver = on_duty()
+    db.add(
+        Trip(
+            vehicle_id=vehicle.id,
+            driver_id=driver.id,
+            origin="Cuenca",
+            destination="Quito",
+            departed_at=utcnow(),
+            start_km=1000,
+        )
+    )
+    db.commit()
+
+    response = client.get("/api/trips")
+
+    assert response.status_code == 200
+    assert response.json()["items"][0]["destination"] == "Quito"

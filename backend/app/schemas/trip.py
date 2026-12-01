@@ -31,8 +31,9 @@ class TripOut(BaseModel):
     plate: str
     driver_id: int
     driver_name: str
-    origin: City
-    destination: City
+    # Lo guardado se muestra tal cual, aunque la ciudad ya no se ofrezca (Quito).
+    origin: str
+    destination: str
     departed_at: datetime
     arrived_at: datetime | None
     start_km: int
