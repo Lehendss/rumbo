@@ -223,3 +223,6 @@ export type LiveSnapshot = {
   trips: LiveTrip[]
   events: LiveEvent[]
 }
+
+/** Aceleración del simulador, que un administrador sube desde «En vivo». Sin ella, todo en null. */
+export type Simulation = { speed: number | null; until: string | null; set_by: string | null }

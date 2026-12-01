@@ -7,12 +7,13 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
+from app.clock import utcnow
 from app.config import settings
 from app.db import get_db
 from app.models import Vehicle
 from app.schemas.live import LiveEvent, LiveTrip
 from app.schemas.telemetry import ArrivalIn, DepartureIn, EventIn, PositionIn
-from app.services import telemetry
+from app.services import simulation, telemetry
 from app.services.broadcast import broadcaster
 from app.services.live import event_view, trip_view
 from app.services.trips import TripError
@@ -34,6 +35,13 @@ def _errors(error: Exception) -> HTTPException:
     if isinstance(error, telemetry.TelemetryError):
         return HTTPException(status.HTTP_404_NOT_FOUND, str(error))
     return HTTPException(status.HTTP_409_CONFLICT, str(error))
+
+
+@router.get("/simulation")
+def get_simulation() -> dict:
+    """A qué velocidad tiene que ir el simulador. `speed` None: a la suya."""
+    boost = simulation.control.current(utcnow())
+    return {"speed": boost.speed if boost else None}
 
 
 @router.get("/state")

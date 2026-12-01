@@ -72,3 +72,11 @@ class LiveSnapshot(BaseModel):
     cities: list[CityOut]
     trips: list[LiveTrip]
     events: list[LiveEvent]
+
+
+class SimulationOut(BaseModel):
+    """Aceleración del simulador. Sin aceleración, todo en None."""
+
+    speed: int | None
+    until: datetime | None
+    set_by: str | None
