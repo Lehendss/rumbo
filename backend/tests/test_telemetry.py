@@ -223,3 +223,15 @@ def vehicle_assignments(db, vehicle_id):
     from app.models import Assignment
 
     return db.query(Assignment).filter_by(vehicle_id=vehicle_id).all()
+
+
+def test_the_device_api_is_not_redirected_from_bare_localhost():
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    local = TestClient(app, base_url="http://127.0.0.1:8000")
+
+    assert local.get("/api/health", follow_redirects=False).status_code == 307
+    response = local.get("/api/telemetry/state", headers=KEY, follow_redirects=False)
+    assert response.status_code == 200
