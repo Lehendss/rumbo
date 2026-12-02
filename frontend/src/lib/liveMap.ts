@@ -101,7 +101,8 @@ export function labelPlacer(width: number, height: number) {
       gap: number,
       { force = false, left = false }: { force?: boolean; left?: boolean } = {},
     ): Placed | null {
-      const w = text.length * size * 0.56
+      // Ancho estimado del texto: holgado, mejor que una etiqueta en negrita se corte en el borde.
+      const w = text.length * size * 0.62
       const right: [number, number, Anchor] = [gap, size * 0.35, 'start']
       const leftSide: [number, number, Anchor] = [-gap, size * 0.35, 'end']
       const candidates: [number, number, Anchor][] = [
