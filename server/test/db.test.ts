@@ -9,6 +9,11 @@ import { trips, users, vehicles } from "../src/db/schema.ts";
 
 let db: Db;
 
+// Una carpeta por migración en drizzle/: los tests no se rompen con cada migración nueva.
+const MIGRATIONS = fs
+  .readdirSync(path.join(import.meta.dirname, "..", "drizzle"), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory()).length;
+
 beforeEach(() => {
   db = openDb(":memory:");
 });
@@ -18,12 +23,12 @@ afterEach(() => {
 });
 
 describe("migrateDb", () => {
-  test("applies the first migration once", () => {
-    expect(migrateDb(db)).toBe(1);
+  test("applies each migration once", () => {
+    expect(migrateDb(db)).toBe(MIGRATIONS);
     expect(migrateDb(db)).toBe(0);
   });
 
-  test("creates the 12 tables", () => {
+  test("creates the tables", () => {
     migrateDb(db);
     const tables = db.$client
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite_%' ORDER BY name")
@@ -49,7 +54,7 @@ describe("migrateDb", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rumbo-db-"));
     const fileDb = openDb(path.join(dir, "rumbo.db"));
     try {
-      expect(migrateDb(fileDb)).toBe(1);
+      expect(migrateDb(fileDb)).toBe(MIGRATIONS);
     } finally {
       fileDb.$client.close();
       fs.rmSync(dir, { recursive: true });

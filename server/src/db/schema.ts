@@ -9,8 +9,9 @@ import {
 } from "drizzle-orm/sqlite-core";
 import { utcNow } from "../clock.ts";
 
-// Las 12 tablas, las mismas que tenía el backend en Python. Cada propiedad se llama igual que su
-// columna, en snake_case, porque la API la devuelve con ese nombre (decisión 13).
+// Las 12 tablas que tenía el backend en Python, más las que vinieron después.
+// Cada propiedad se llama igual que su columna, en snake_case, porque la API la
+// devuelve con ese nombre (decisión 13).
 // Las columnas van en el orden de la base que dejaba Python.
 
 export const ROLES = ["admin", "fleet_manager", "mechanic"] as const;

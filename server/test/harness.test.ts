@@ -23,7 +23,7 @@ for (const turn of ["first", "second"]) {
   });
 }
 
-test("the template has the 12 tables and the migrations table", ({ db }) => {
+test("the template has the tables and the migrations table", ({ db }) => {
   const tables = db.$client
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
     .all()
