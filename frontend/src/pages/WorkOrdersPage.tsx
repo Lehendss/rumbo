@@ -26,6 +26,7 @@ export function WorkOrdersPage() {
   return (
     <div>
       <PageHeader
+        icon="orden-de-trabajo"
         title={hasRole('mechanic') ? 'Mis órdenes de trabajo' : 'Órdenes de trabajo'}
         actions={
           canManage && (

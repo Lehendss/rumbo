@@ -1,7 +1,8 @@
-import { LayerCard, Text, cn } from '@cloudflare/kumo'
+import { LayerCard, cn } from '@cloudflare/kumo'
 import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { api } from '../api/client'
+import { PageTitle } from '../components/PageHeader'
 import type { Incident, IncidentDetail, IncidentList } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { IncidentDecision } from '../components/IncidentDecision'
@@ -47,9 +48,7 @@ export function IncidentsPage() {
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <Text variant="heading" size="lg" as="h1">
-          <span className="text-2xl">Incidentes</span>
-        </Text>
+        <PageTitle icon="incidente">Incidentes</PageTitle>
         <Button variant="primary" icon={<Icon name="crear" />} onClick={() => setReporting(true)}>
           Reportar incidente
         </Button>

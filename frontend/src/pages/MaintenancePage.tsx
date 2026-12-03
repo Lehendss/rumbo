@@ -28,7 +28,7 @@ export function MaintenancePage() {
 
   return (
     <div>
-      <PageHeader title="Mantenimiento de la flota" />
+      <PageHeader title="Mantenimiento de la flota" icon="mantenimiento" />
       <div className="mb-4 flex gap-3">
         <div className="w-80">
           <SearchInput

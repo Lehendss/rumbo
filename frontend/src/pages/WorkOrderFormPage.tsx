@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { InputArea } from '@cloudflare/kumo'
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import type { MaintenancePlan, Mechanic, Page, Priority, Vehicle, WorkOrder } from '../api/types'
 import { useBreadcrumbs } from '../components/useBreadcrumbs'
 import { FormPage } from '../components/FormPage'
-import { Button, ErrorMessage, Input, Select } from '../components/ui'
+import { Button, ErrorMessage, Select } from '../components/ui'
 import { priorityLabels, toOptions } from '../lib/labels'
 
 export function WorkOrderFormPage() {
@@ -15,8 +16,7 @@ export function WorkOrderFormPage() {
   const [vehicleId, setVehicleId] = useState(searchParams.get('vehiculo') ?? '')
   // Desde «Hoy» se llega con el plan atrasado ya elegido (?plan=).
   const [planId, setPlanId] = useState(searchParams.get('plan') ?? '')
-  // Sin escribir nada, la descripción es el nombre del plan elegido.
-  const [typed, setDescription] = useState<string | null>(null)
+  const [description, setDescription] = useState('')
   const [priority, setPriority] = useState<Priority>('medium')
   const [assigneeId, setAssigneeId] = useState('')
   useBreadcrumbs([{ label: 'Nueva orden' }])
@@ -30,7 +30,6 @@ export function WorkOrderFormPage() {
     queryFn: () => api<MaintenancePlan[]>(`/maintenance/vehicles/${vehicleId}/plans`),
     enabled: vehicleId !== '',
   })
-  const description = typed ?? plans.data?.find((p) => String(p.id) === planId)?.kind_label ?? ''
   const mechanics = useQuery({
     queryKey: ['work-orders', 'mechanics'],
     queryFn: () => api<Mechanic[]>('/work-orders/mechanics'),
@@ -63,8 +62,6 @@ export function WorkOrderFormPage() {
 
   function choosePlan(id: string) {
     setPlanId(id)
-    const plan = plans.data?.find((p) => String(p.id) === id)
-    if (plan && !typed) setDescription(plan.kind_label)
   }
 
   function handleSubmit(event: FormEvent) {
@@ -105,7 +102,14 @@ export function WorkOrderFormPage() {
             ]}
           />
         </div>
-        <Input label="Descripción" required value={description} onChange={(e) => setDescription(e.target.value)} />
+        <InputArea
+          label="Descripción"
+          required
+          rows={4}
+          maxLength={500}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
         <div className="grid grid-cols-2 gap-4">
           <Select
             label="Prioridad"

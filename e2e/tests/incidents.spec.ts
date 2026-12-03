@@ -25,7 +25,7 @@ test("a stopping incident at the base: stopped in the fleet, on Hoy, then closed
   await page.goto(`/vehiculos?vista=tabla&q=${encodeURIComponent(vehicle.model)}`);
   await expect(page.getByRole("row", { name: new RegExp(vehicle.plate) })).toContainText("Detenido");
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Por decidir" }).locator("..").locator("..")).toContainText(vehicle.plate);
+  await expect(page.getByRole("heading", { name: "Pendientes" }).locator("..").locator("..")).toContainText(vehicle.plate);
 
   await page.goto(`/incidentes?id=${id}`);
   await page.getByRole("radio", { name: "Cerrar sin orden" }).click();

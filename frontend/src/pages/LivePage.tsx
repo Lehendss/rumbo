@@ -46,6 +46,7 @@ export function LivePage() {
   return (
     <div className="space-y-5">
       <PageHeader
+        icon="en-vivo"
         title="En vivo"
         actions={
           <div className="flex flex-wrap items-center gap-3">

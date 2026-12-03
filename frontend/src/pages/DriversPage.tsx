@@ -37,6 +37,7 @@ export function DriversPage() {
   return (
     <div>
       <PageHeader
+        icon="conductores"
         title="Conductores"
         actions={
           canManage && (

@@ -25,7 +25,7 @@ export function TripsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Viajes" />
+      <PageHeader title="Viajes" icon="viajes" />
       {canManage && <NewTripForm />}
 
       <div className="space-y-3">

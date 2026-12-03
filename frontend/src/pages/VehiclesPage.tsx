@@ -1,5 +1,6 @@
-import { Text, cn } from '@cloudflare/kumo'
+import { cn } from '@cloudflare/kumo'
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react'
+import { PageTitle } from '../components/PageHeader'
 import type { ReactNode } from 'react'
 import type { FleetState, FleetVehicle } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
@@ -59,9 +60,7 @@ export function VehiclesPage() {
               {all.length - retired} vehículos · {retired} {retired === 1 ? 'dado' : 'dados'} de baja
             </p>
           )}
-          <Text variant="heading" size="lg" as="h1">
-            <span className="text-2xl">Vehículos</span>
-          </Text>
+          <PageTitle icon="flota">Vehículos</PageTitle>
         </div>
         {canManage && (
           <LinkButton href="/vehiculos/nuevo" variant="primary" icon={<Icon name="crear" />}>

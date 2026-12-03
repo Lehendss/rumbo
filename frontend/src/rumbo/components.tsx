@@ -15,12 +15,15 @@ export function Icon({
   weight,
   className,
   title,
+  decorative = false,
 }: {
   name: IconName
   size?: number
   weight?: IconWeight
   className?: string
   title?: string
+  // Junto a un texto que ya dice lo mismo (un título): los lectores de pantalla lo saltan.
+  decorative?: boolean
 }) {
   const [Component, defaultWeight, label] = VOCABULARY[name]
   return (
@@ -28,8 +31,7 @@ export function Icon({
       size={size}
       weight={weight ?? defaultWeight}
       className={cn('rb-icon', className)}
-      aria-label={title ?? label}
-      role="img"
+      {...(decorative ? { 'aria-hidden': true } : { 'aria-label': title ?? label, role: 'img' })}
     />
   )
 }

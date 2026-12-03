@@ -25,7 +25,7 @@ export function UsersPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Usuarios" />
+      <PageHeader title="Usuarios" icon="usuarios" />
       <ErrorMessage error={users.error ?? update.error} />
       <Table>
         <TableHead>

@@ -1,7 +1,8 @@
-import { Text, cn } from '@cloudflare/kumo'
+import { cn } from '@cloudflare/kumo'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { api } from '../api/client'
+import { PageTitle } from '../components/PageHeader'
 import type { Dashboard, FleetState } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { Badge } from '../components/Badge'
@@ -52,9 +53,7 @@ export function DashboardPage() {
     <div className="space-y-6">
       <div>
         <p className="text-sm text-kumo-subtle">{capitalize(longDate.format(now))}</p>
-        <Text variant="heading" size="lg" as="h1">
-          <span className="text-2xl">Hoy</span>
-        </Text>
+        <PageTitle icon="hoy">Hoy</PageTitle>
       </div>
 
       {data.fleet && <FleetStrip fleet={data.fleet} />}
@@ -86,10 +85,9 @@ function FleetStrip({ fleet }: { fleet: NonNullable<Dashboard['fleet']> }) {
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         {STATES.map((state) => (
-          <span key={state} className="flex items-center gap-1.5">
-            <VehicleState state={state} />
-            <span className="font-medium text-kumo-strong">{fleet.by_state[state]}</span>
-          </span>
+          <Badge key={state} tone={STATE[state].tone}>
+            {STATE[state].label} <span className="font-semibold text-kumo-strong">{fleet.by_state[state]}</span>
+          </Badge>
         ))}
         <Muted>de {fleet.total} vehículos</Muted>
         <Link href="/vehiculos" className="ml-auto">
@@ -176,7 +174,7 @@ function ToDecide({ data }: { data: Dashboard }) {
   const unassigned = data.orders!.unassigned
   const count = incidents.length + licenses.length + (unassigned.length > 0 ? 1 : 0)
   return (
-    <Section title="Por decidir" aside={count > 0 ? <Muted>{count}</Muted> : undefined}>
+    <Section title="Pendientes" aside={count > 0 ? <Muted>{count}</Muted> : undefined}>
       {count === 0 && <Muted>Nada por atender.</Muted>}
       <ul className="divide-y divide-kumo-hairline">
         {incidents.map((incident, i) => (

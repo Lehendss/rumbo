@@ -14,6 +14,14 @@ const variants = {
 export type Tone = keyof typeof variants
 
 export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
+  // Kumo no trae punto azul: para «info» se dibuja aquí, del mismo tamaño que los suyos.
+  if (tone === 'info')
+    return (
+      <KumoBadge variant="secondary" appearance="dot" className={className}>
+        <span className="size-1.75 shrink-0 rounded-full bg-kumo-brand" aria-hidden />
+        {children}
+      </KumoBadge>
+    )
   return (
     <KumoBadge variant={variants[tone]} appearance="dot" className={className}>
       {children}
