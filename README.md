@@ -8,11 +8,11 @@ y Guayaquil:
 - **Órdenes de trabajo:** el trabajo del taller, de abierta a completada.
 - **Incidentes:** lo que se rompe o detiene a un vehículo, en la vía o en la base,
   y qué se hace con él: abrir una orden, sumarlo a una abierta o cerrarlo.
-- **Mantenimiento:** planes por kilometraje o por tiempo y su historial.
+- **Mantenimiento:** los servicios de toda la flota, agrupados por estado, vehículo o servicio; planes por kilometraje o por tiempo y su historial.
 - **Vehículos:** la flota en tarjetas o en tabla, con su estado y su peor servicio;
   la ficha con su desgaste, su historia, conductores, órdenes y viajes.
 - **En vivo:** los camiones en ruta, y el panel de cada uno.
-- **Viajes** y **Conductores:** salidas y llegadas; licencias y asignaciones.
+- **Viajes** y **Conductores:** salidas y llegadas con cliente, carga y peso, cada viaje en un panel lateral; licencias y asignaciones.
 - **Usuarios:** administrador, jefe de flota y mecánico, cada uno con sus permisos.
 
 El estado de un vehículo (operativo, en ruta, en taller, detenido) no se guarda: se
