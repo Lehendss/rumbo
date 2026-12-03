@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; background: #fff; }
+  /* Proforma de una llantera: A5 vertical, impresa en blanco y negro. */
+  .hoja { width: 148mm; min-height: 196mm; padding: 9mm; box-sizing: border-box;
+    font-family: "Liberation Sans", Arial, sans-serif; font-size: 9pt; color: #111; }
+  .cabecera { display: grid; grid-template-columns: 1fr auto; gap: 3mm; border: 2px solid #111; padding: 3mm; }
+  .nombre { font: 900 17pt "Liberation Sans", Arial, sans-serif; text-transform: uppercase; letter-spacing: -.3px; }
+  .lema { font-style: italic; font-size: 8pt; }
+  .caja { border: 2px solid #111; padding: 2mm 3mm; text-align: center; }
+  .caja b { display: block; font-size: 11pt; }
+  .datos { display: grid; grid-template-columns: 1fr 1fr; gap: 1mm 6mm; margin: 4mm 0; }
+  table { width: 100%; border-collapse: collapse; }
+  .detalle th { border-top: 2px solid #111; border-bottom: 2px solid #111; padding: 1.5mm 1mm; text-align: left; }
+  .detalle td { padding: 1.6mm 1mm; border-bottom: 1px dashed #777; }
+  .num { text-align: right; white-space: nowrap; }
+  .totales { width: 62mm; margin: 3mm 0 0 auto; }
+  .totales td { padding: 1mm; }
+  .totales tr:last-child td { border-top: 2px solid #111; font-weight: 800; font-size: 11pt; }
+  .nota { margin-top: 6mm; font-size: 7.5pt; }
+</style>
+</head>
+<body>
+<div class="hoja">
+  <div class="cabecera">
+    <div>
+      <div class="nombre">{{taller}}</div>
+      <div class="lema">Llantas, aros, alineación y balanceo computarizado</div>
+      <div>RUC {{ruc}} · {{direccion}} · {{telefono}}</div>
+    </div>
+    <div class="caja">PROFORMA<b>N.º {{numero}}</b></div>
+  </div>
+  <div class="datos">
+    <div><b>Fecha:</b> {{fecha_texto}}</div>
+    <div><b>Placa:</b> {{placa}}{{#otra_placa}}, {{otra_placa}}{{/otra_placa}}</div>
+    <div><b>Cliente:</b> {{cliente}}</div>
+    <div><b>Km:</b> {{km_texto}}</div>
+    <div><b>RUC cliente:</b> {{ruc_cliente}}</div>
+    <div><b>Vehículo:</b> {{vehiculo}}</div>
+  </div>
+  <div><b>Trabajo:</b> {{descripcion}}</div>
+  <table class="detalle" style="margin-top:3mm">
+    <tr><th>Cant.</th><th>Descripción</th><th class="num">P. unitario</th><th class="num">Total</th></tr>
+    {{#lineas}}<tr><td>{{cantidad}}</td><td>{{detalle}}</td><td class="num">$ {{unitario}}</td><td class="num">$ {{valor}}</td></tr>{{/lineas}}
+    <tr><td>1</td><td>Montaje y mano de obra</td><td class="num">$ {{mano_de_obra}}</td><td class="num">$ {{mano_de_obra}}</td></tr>
+  </table>
+  <table class="totales">
+    <tr><td>Subtotal 15 %</td><td class="num">$ {{subtotal}}</td></tr>
+    <tr><td>IVA 15 %</td><td class="num">$ {{iva}}</td></tr>
+    <tr><td>TOTAL</td><td class="num">$ {{total_mostrado}}</td></tr>
+  </table>
+  <div class="nota">Proforma válida por 8 días. Precios incluyen garantía de fábrica contra defectos.</div>
+</div>
+</body>
+</html>
