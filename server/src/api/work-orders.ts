@@ -2,8 +2,7 @@ import { and, asc, count, desc, eq, type SQL } from "drizzle-orm";
 import { Hono } from "hono";
 import type { AppEnv } from "../app.ts";
 import { FLEET_MANAGERS, requireRole, requireSession } from "../auth.ts";
-import type { Tx } from "../db/index.ts";
-import { maintenance_plans, users, work_orders } from "../db/schema.ts";
+import { users, work_orders } from "../db/schema.ts";
 import { fail, validate } from "../errors.ts";
 import {
   orderListQuery,
@@ -12,12 +11,13 @@ import {
   workOrderTransition,
   workOrderUpdate,
 } from "../schemas/work-orders.ts";
-import { getVehicleOr404 } from "../services/vehicles.ts";
 import {
+  checkAssignee,
+  checkPlan,
+  createOrder,
   getOrderOr404,
   loadOrderOut,
   MANAGERS,
-  nextNumber,
   orderOut,
   selectOrders,
   transition,
@@ -25,20 +25,6 @@ import {
 
 // Lo que un mecánico puede cambiar en sus propias órdenes.
 const MECHANIC_FIELDS = new Set(["labor_usd", "parts_usd"]);
-
-function checkAssignee(tx: Tx, assigneeId: number | null | undefined): void {
-  if (assigneeId === null || assigneeId === undefined) return;
-  const assignee = tx.select().from(users).where(eq(users.id, assigneeId)).get();
-  if (!assignee || assignee.role !== "mechanic" || !assignee.active) {
-    fail(422, "La orden se asigna a un mecánico activo");
-  }
-}
-
-function checkPlan(tx: Tx, planId: number | null | undefined, vehicleId: number): void {
-  if (planId === null || planId === undefined) return;
-  const plan = tx.select().from(maintenance_plans).where(eq(maintenance_plans.id, planId)).get();
-  if (!plan || plan.vehicle_id !== vehicleId) fail(422, "El plan no corresponde a este vehículo");
-}
 
 /** /api/work-orders: las órdenes del taller. */
 export function workOrderRoutes(): Hono<AppEnv> {
@@ -77,19 +63,7 @@ export function workOrderRoutes(): Hono<AppEnv> {
 
   routes.post("/", requireSession, requireRole(...FLEET_MANAGERS), validate({ json: workOrderCreate }), (c) => {
     const data = c.req.valid("json");
-    const order = c.var.db.transaction((tx) => {
-      const vehicle = getVehicleOr404(tx, data.vehicle_id);
-      if (vehicle.status === "retired") fail(409, "El vehículo está dado de baja");
-      checkAssignee(tx, data.assignee_id);
-      checkPlan(tx, data.plan_id, vehicle.id);
-      // El número sale dentro de la misma transacción que el INSERT.
-      const created = tx
-        .insert(work_orders)
-        .values({ number: nextNumber(tx), ...data })
-        .returning()
-        .get();
-      return loadOrderOut(tx, created.id);
-    });
+    const order = c.var.db.transaction((tx) => loadOrderOut(tx, createOrder(tx, data).id));
     return c.json(order, 201);
   });
 

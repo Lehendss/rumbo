@@ -56,7 +56,7 @@ test("the fleet comes worst first, with state, worst service and order", async (
   const calm = makeVehicle(db, { plate: "AAA-0001" });
   const late = makeVehicle(db, { plate: "ZZZ-0009" });
   const shop = makeVehicle(db, { plate: "BBB-0002", status: "in_shop" });
-  const broken = makeVehicle(db, { plate: "CCC-0003", status: "out_of_service" });
+  makeVehicle(db, { plate: "CCC-0003", status: "out_of_service" });
   makeVehicle(db, { plate: "DDD-0004", status: "retired" });
   const { vehicle: driving } = onDuty({ plate: "EEE-0005", cedula: "0102030405" });
   await depart(client, driving.id);
