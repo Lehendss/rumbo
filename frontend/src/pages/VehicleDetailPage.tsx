@@ -13,6 +13,7 @@ import { incidentLabel } from '../lib/fleet'
 import { formatDate, formatDays, formatTime } from '../lib/format'
 import { vehicleTypeLabels } from '../lib/labels'
 import { useVehicleOverview } from '../lib/queries'
+import { useNow } from '../lib/useLive'
 import { Icon, IncidentBadge, PlateChip, VehicleState } from '../rumbo/components'
 
 export function VehicleDetailPage() {
@@ -94,6 +95,7 @@ export function VehicleDetailPage() {
  * taller, y qué otro servicio vencido conviene hacer en la misma visita.
  */
 function StateBanner({ vehicle }: { vehicle: FleetVehicle }) {
+  const now = useNow(60_000)
   const order = vehicle.work_order
   const others = vehicle.overdue_services
   if (vehicle.state === 'stopped' && vehicle.incident && vehicle.incident.severity !== 'can_continue') {
@@ -124,7 +126,7 @@ function StateBanner({ vehicle }: { vehicle: FleetVehicle }) {
   }
   if (vehicle.state === 'in_shop' && order) {
     const since = order.started_at ?? order.opened_at
-    const days = Math.max(Math.floor((Date.now() - new Date(since).getTime()) / 86_400_000), 0)
+    const days = Math.max(Math.floor((now.getTime() - new Date(since).getTime()) / 86_400_000), 0)
     return (
       <Banner
         variant="alert"
