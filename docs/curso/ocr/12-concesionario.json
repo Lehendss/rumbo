@@ -1,0 +1,47 @@
+{
+  "documento": "12-concesionario",
+  "formato": "concesionario",
+  "caso": "dos_vehiculos",
+  "taller": "Automotores del Austro",
+  "ruc_taller": "0191904486001",
+  "numero": "003678",
+  "fecha": "2026-11-23",
+  "placa": "UFZ-2342",
+  "vehiculo": "Hino Dutro 300 2019",
+  "kilometraje": 243330,
+  "descripcion": "Revisión general de mantenimiento",
+  "lineas": [
+    {
+      "detalle": "Kit de mantenimiento (filtros y empaques)",
+      "cantidad": 1,
+      "unitario": "60.90",
+      "valor": "60.90"
+    },
+    {
+      "detalle": "Aceite de motor (galón)",
+      "cantidad": 3,
+      "unitario": "16.24",
+      "valor": "48.72"
+    },
+    {
+      "detalle": "Refrigerante (galón)",
+      "cantidad": 1,
+      "unitario": "14.62",
+      "valor": "14.62"
+    },
+    {
+      "detalle": "Escaneo electrónico",
+      "cantidad": 1,
+      "unitario": "12.18",
+      "valor": "12.18"
+    }
+  ],
+  "mano_de_obra_usd": "73.00",
+  "repuestos_usd": "136.42",
+  "subtotal_usd": "209.42",
+  "iva_usd": "31.41",
+  "total_usd": "240.83",
+  "campos_tapados": [],
+  "resultado_esperado": "La hoja tiene dos placas: no se crea una sola orden sin preguntar",
+  "otra_placa": "OZY-1289"
+}

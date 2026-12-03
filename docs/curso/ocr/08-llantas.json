@@ -1,0 +1,40 @@
+{
+  "documento": "08-llantas",
+  "formato": "llantas",
+  "caso": "normal",
+  "taller": "Llantas Totoracocha",
+  "ruc_taller": "0196712151001",
+  "numero": "005437",
+  "fecha": "2026-11-16",
+  "placa": "UXA-9716",
+  "vehiculo": "Chevrolet NPR 2020",
+  "kilometraje": 244940,
+  "descripcion": "Cambio de llantas y alineación",
+  "lineas": [
+    {
+      "detalle": "Llanta 7.50R16",
+      "cantidad": 6,
+      "unitario": "375.43",
+      "valor": "2252.58"
+    },
+    {
+      "detalle": "Válvula",
+      "cantidad": 6,
+      "unitario": "6.26",
+      "valor": "37.56"
+    },
+    {
+      "detalle": "Alineación y balanceo",
+      "cantidad": 1,
+      "unitario": "100.12",
+      "valor": "100.12"
+    }
+  ],
+  "mano_de_obra_usd": "153.00",
+  "repuestos_usd": "2390.26",
+  "subtotal_usd": "2543.26",
+  "iva_usd": "381.49",
+  "total_usd": "2924.75",
+  "campos_tapados": [],
+  "resultado_esperado": "Se crea la orden con estos valores"
+}

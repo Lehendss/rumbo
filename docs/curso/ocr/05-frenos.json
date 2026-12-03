@@ -1,0 +1,40 @@
+{
+  "documento": "05-frenos",
+  "formato": "frenos",
+  "caso": "letra_a_mano",
+  "taller": "Frenos y Embragues del Sur",
+  "ruc_taller": "0195389047001",
+  "numero": "003790",
+  "fecha": "2026-11-20",
+  "placa": "AGO-4745",
+  "vehiculo": "Mazda BT-50 2017",
+  "kilometraje": 239180,
+  "descripcion": "Cambio de pastillas y rectificado de discos",
+  "lineas": [
+    {
+      "detalle": "Juego de pastillas delanteras",
+      "cantidad": 1,
+      "unitario": "58.96",
+      "valor": "58.96"
+    },
+    {
+      "detalle": "Rectificado de discos",
+      "cantidad": 2,
+      "unitario": "9.83",
+      "valor": "19.66"
+    },
+    {
+      "detalle": "Líquido de frenos DOT 4",
+      "cantidad": 1,
+      "unitario": "9.83",
+      "valor": "9.83"
+    }
+  ],
+  "mano_de_obra_usd": "48.00",
+  "repuestos_usd": "88.45",
+  "subtotal_usd": "136.45",
+  "iva_usd": "20.47",
+  "total_usd": "156.92",
+  "campos_tapados": [],
+  "resultado_esperado": "Se crea la orden con estos valores, aunque estén escritos a mano"
+}

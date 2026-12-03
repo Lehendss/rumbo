@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; background: #fff; }
+  /* Hoja A4 que imprime el sistema del concesionario: monoespaciada, con códigos. */
+  .hoja { width: 210mm; min-height: 250mm; padding: 12mm 14mm; box-sizing: border-box;
+    font-family: "DejaVu Sans Mono", "Courier New", monospace; font-size: 9pt; color: #111; }
+  .cabecera { display: flex; justify-content: space-between; border-bottom: 1px solid #111; padding-bottom: 3mm; }
+  .nombre { font: 700 16pt "DejaVu Sans", Arial, sans-serif; }
+  .marca { font: 600 9pt "DejaVu Sans", Arial, sans-serif; color: #444; }
+  .orden { text-align: right; }
+  .orden b { font-size: 13pt; }
+  .bloque { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2mm 8mm; margin: 5mm 0; }
+  .seccion { margin-top: 5mm; font-weight: 700; border-bottom: 1px solid #111; }
+  table { width: 100%; border-collapse: collapse; margin-top: 1mm; }
+  th, td { padding: 1.2mm 1mm; text-align: left; }
+  th { border-bottom: 1px dashed #111; }
+  .num { text-align: right; }
+  .totales { width: 80mm; margin: 5mm 0 0 auto; }
+  .totales tr:last-child td { font-weight: 700; border-top: 1px solid #111; }
+  .pie { margin-top: 14mm; display: grid; grid-template-columns: 1fr 1fr; gap: 20mm; font-size: 8pt; }
+  .pie div { border-top: 1px solid #111; padding-top: 1mm; text-align: center; }
+</style>
+</head>
+<body>
+<div class="hoja">
+  <div class="cabecera">
+    <div>
+      <div class="nombre">Automotores del Austro</div>
+      <div class="marca">Concesionario autorizado Hino · Taller de servicio</div>
+      <div>RUC 0191904486001 · Av. España 17-120 y Turuhuayco, Cuenca · 07 280 0400</div>
+    </div>
+    <div class="orden">ORDEN DE REPARACIÓN<br><b>OR-003678</b><br>Emisión: 23/11/2026</div>
+  </div>
+  <div class="bloque">
+    <div>CLIENTE ....: Transportes Rumbo Austral</div>
+    <div>COD. CLIENTE: C-004381</div>
+    <div>RUC ........: 0193001122001</div>
+    <div>ASESOR .....: D. Merchán</div>
+    <div>PLACA ......: UFZ-2342</div>
+    <div>KILOMETRAJE : 243.330</div>
+    <div>VEHÍCULO ...: Hino Dutro 300 2019</div>
+    <div>SERVICIO ...: Revisión general de mantenimiento</div>
+    <div>PLACA 2 ....: OZY-1289</div><div>NOTA .......: incluye segunda unidad</div>
+  </div>
+  <div class="seccion">REPUESTOS</div>
+  <table>
+    <tr><th>CÓDIGO</th><th>DESCRIPCIÓN</th><th class="num">CANT</th><th class="num">P.UNIT</th><th class="num">TOTAL</th></tr>
+    <tr><td>HIN-7100</td><td>Kit de mantenimiento (filtros y empaques)</td><td class="num">1</td><td class="num">60.90</td><td class="num">60.90</td></tr><tr><td>HIN-7137</td><td>Aceite de motor (galón)</td><td class="num">3</td><td class="num">16.24</td><td class="num">48.72</td></tr><tr><td>HIN-7174</td><td>Refrigerante (galón)</td><td class="num">1</td><td class="num">14.62</td><td class="num">14.62</td></tr><tr><td>HIN-7211</td><td>Escaneo electrónico</td><td class="num">1</td><td class="num">12.18</td><td class="num">12.18</td></tr>
+  </table>
+  <div class="seccion">MANO DE OBRA</div>
+  <table>
+    <tr><td>MO-3678</td><td>Revisión general de mantenimiento (tiempo estándar)</td><td class="num">73.00</td></tr>
+  </table>
+  <table class="totales">
+    <tr><td>TOTAL REPUESTOS</td><td class="num">136.42</td></tr>
+    <tr><td>TOTAL MANO DE OBRA</td><td class="num">73.00</td></tr>
+    <tr><td>SUBTOTAL</td><td class="num">209.42</td></tr>
+    <tr><td>IVA 15%</td><td class="num">31.41</td></tr>
+    <tr><td>TOTAL A PAGAR USD</td><td class="num">240.83</td></tr>
+  </table>
+  <div class="pie"><div>Firma del cliente</div><div>Jefe de taller</div></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{
+  "documento": "10-concesionario",
+  "formato": "concesionario",
+  "caso": "normal",
+  "taller": "Automotores del Pacífico",
+  "ruc_taller": "0999253814001",
+  "numero": "006990",
+  "fecha": "2026-11-17",
+  "placa": "GDJ-7034",
+  "vehiculo": "Mercedes-Benz Sprinter 515 2015",
+  "kilometraje": 353100,
+  "descripcion": "Revisión general de mantenimiento",
+  "lineas": [
+    {
+      "detalle": "Kit de mantenimiento (filtros y empaques)",
+      "cantidad": 1,
+      "unitario": "90.23",
+      "valor": "90.23"
+    },
+    {
+      "detalle": "Aceite de motor (galón)",
+      "cantidad": 3,
+      "unitario": "24.06",
+      "valor": "72.18"
+    },
+    {
+      "detalle": "Refrigerante (galón)",
+      "cantidad": 1,
+      "unitario": "21.66",
+      "valor": "21.66"
+    },
+    {
+      "detalle": "Escaneo electrónico",
+      "cantidad": 1,
+      "unitario": "18.05",
+      "valor": "18.05"
+    }
+  ],
+  "mano_de_obra_usd": "109.00",
+  "repuestos_usd": "202.12",
+  "subtotal_usd": "311.12",
+  "iva_usd": "46.67",
+  "total_usd": "357.79",
+  "campos_tapados": [],
+  "resultado_esperado": "Se crea la orden con estos valores"
+}

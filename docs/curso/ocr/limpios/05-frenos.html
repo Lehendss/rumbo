@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- La letra a mano es Caveat, de Google Fonts: hace falta internet al generar. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=block">
+<style>
+  body { margin: 0; background: #fff; }
+  /* Formulario preimpreso en papel amarillento, llenado con esferográfico azul. */
+  .hoja { position: relative; width: 148mm; min-height: 205mm; padding: 8mm 9mm; box-sizing: border-box;
+    background: #fbf6e4; font-family: "DejaVu Sans", Arial, sans-serif; font-size: 8.5pt; color: #333; }
+  .mano { font-family: "Caveat", cursive; font-size: 15pt; color: #1b3a8c; line-height: 1; }
+  .cabecera { text-align: center; border: 1.5px solid #333; padding: 2mm; }
+  .cabecera .nombre { font: 800 13pt "DejaVu Sans", Arial, sans-serif; letter-spacing: 1px; }
+  .fila { display: flex; gap: 3mm; margin-top: 3mm; align-items: flex-end; }
+  .campo { flex: 1; border-bottom: 1px solid #333; display: flex; gap: 2mm; align-items: flex-end; min-height: 7mm; }
+  .etiqueta { white-space: nowrap; font-size: 7.5pt; text-transform: uppercase; }
+  .numero { color: #c0392b; font: 700 12pt "DejaVu Sans Mono", monospace; }
+  table { width: 100%; border-collapse: collapse; margin-top: 4mm; }
+  th { border: 1px solid #333; font-size: 7.5pt; padding: 1mm; background: #efe7c8; }
+  td { border: 1px solid #333; height: 8mm; padding: 0 1.5mm; }
+  .num { text-align: right; }
+  .totales td:first-child { text-align: right; font-size: 7.5pt; text-transform: uppercase; border: none; }
+  /* Un borde doblado que tapa el kilometraje, y nada más. */
+  .doblez { position: absolute; left: 82mm; top: 45.5mm; width: 70mm; height: 11.5mm;
+    background: linear-gradient(170deg, #e9e1c4 0%, #d9cfa9 60%, #c8bd94 100%);
+    box-shadow: -2px 3px 5px rgba(0,0,0,.35); transform: rotate(-3deg); transform-origin: right top; }
+</style>
+</head>
+<body>
+<div class="hoja">
+  <div class="cabecera">
+    <div class="nombre">FRENOS Y EMBRAGUES DEL SUR</div>
+    <div>Frenos · embragues · rectificadora · RUC 0195389047001</div>
+    <div>Av. de las Américas 12-40, sector Feria Libre, Cuenca · Telf. 07 409 2275</div>
+  </div>
+  <div class="fila">
+    <div class="campo"><span class="etiqueta">Orden de trabajo</span><span class="numero">003790</span></div>
+    <div class="campo"><span class="etiqueta">Fecha</span><span class="mano">20/11/2026</span></div>
+  </div>
+  <div class="fila">
+    <div class="campo"><span class="etiqueta">Cliente</span><span class="mano">Transportes Rumbo Austral</span></div>
+  </div>
+  <div class="fila">
+    <div class="campo"><span class="etiqueta">Placa</span><span class="mano">AGO-4745</span></div>
+    <div class="campo"><span class="etiqueta">Km</span><span class="mano">239.180</span></div>
+  </div>
+  <div class="fila">
+    <div class="campo"><span class="etiqueta">Vehículo</span><span class="mano">Mazda BT-50 2017</span></div>
+  </div>
+  <div class="fila">
+    <div class="campo"><span class="etiqueta">Trabajo a realizar</span><span class="mano">Cambio de pastillas y rectificado de discos</span></div>
+  </div>
+  <table>
+    <tr><th style="width:12mm">Cant.</th><th>Descripción</th><th style="width:22mm">V. unit.</th><th style="width:24mm">V. total</th></tr>
+    <tr><td class="mano num">1</td><td class="mano">Juego de pastillas delanteras</td><td class="mano num">58.96</td><td class="mano num">58.96</td></tr><tr><td class="mano num">2</td><td class="mano">Rectificado de discos</td><td class="mano num">9.83</td><td class="mano num">19.66</td></tr><tr><td class="mano num">1</td><td class="mano">Líquido de frenos DOT 4</td><td class="mano num">9.83</td><td class="mano num">9.83</td></tr>
+    <tr><td></td><td class="mano">Mano de obra</td><td></td><td class="mano num">48.00</td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+  </table>
+  <table class="totales">
+    <tr><td>Subtotal</td><td class="mano num" style="width:24mm">136.45</td></tr>
+    <tr><td>IVA 15 %</td><td class="mano num">20.47</td></tr>
+    <tr><td>Total $</td><td class="mano num">156.92</td></tr>
+  </table>
+  
+</div>
+</body>
+</html>

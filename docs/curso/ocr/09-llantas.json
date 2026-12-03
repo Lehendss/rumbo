@@ -1,0 +1,41 @@
+{
+  "documento": "09-llantas",
+  "formato": "llantas",
+  "caso": "suma_no_cuadra",
+  "taller": "Llantas Totoracocha",
+  "ruc_taller": "0196712151001",
+  "numero": "006354",
+  "fecha": "2026-11-15",
+  "placa": "ACF-8848",
+  "vehiculo": "Chevrolet NQR 2021",
+  "kilometraje": 247100,
+  "descripcion": "Cambio de llantas y alineación",
+  "lineas": [
+    {
+      "detalle": "Llanta 7.50R16",
+      "cantidad": 6,
+      "unitario": "283.56",
+      "valor": "1701.36"
+    },
+    {
+      "detalle": "Válvula",
+      "cantidad": 6,
+      "unitario": "4.73",
+      "valor": "28.38"
+    },
+    {
+      "detalle": "Alineación y balanceo",
+      "cantidad": 1,
+      "unitario": "75.62",
+      "valor": "75.62"
+    }
+  ],
+  "mano_de_obra_usd": "115.00",
+  "repuestos_usd": "1805.36",
+  "subtotal_usd": "1920.36",
+  "iva_usd": "288.05",
+  "total_usd": "2208.41",
+  "campos_tapados": [],
+  "resultado_esperado": "La comprobación de la suma tiene que fallar: mano de obra más repuestos más IVA no da el total impreso",
+  "total_impreso_usd": "2280.41"
+}
