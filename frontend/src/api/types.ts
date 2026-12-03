@@ -327,6 +327,15 @@ export type Trip = {
   weight_kg: number
 }
 
+/** GET /api/trips: la página y cuántos hay con los mismos filtros, por estado. */
+export type TripPage = Page<Trip> & { counts: { all: number; open: number; closed: number } }
+
+/** GET /api/trips/:id: el panel de «Viajes». */
+export type TripDetail = Trip & {
+  vehicle: { make: string; model: string; type: VehicleType; base: Base }
+  incidents: Incident[]
+}
+
 // «En vivo»: lo que manda GET /api/live y, después, el stream de /api/live/stream.
 
 export type RoadPoint = { name: string; lat: number; lon: number; km: number }

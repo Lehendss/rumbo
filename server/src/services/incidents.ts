@@ -135,6 +135,15 @@ export function listIncidents(db: Db, filters: { status?: IncidentStatus; catego
   return { items, counts };
 }
 
+/** Los incidentes de un viaje, en el orden en que ocurrieron. */
+export function tripIncidents(db: Db | Tx, tripId: number): IncidentOut[] {
+  return selectIncidents(db)
+    .where(and(isIncident, eq(trip_events.trip_id, tripId)))
+    .orderBy(trip_events.occurred_at, trip_events.id)
+    .all()
+    .map(incidentOut);
+}
+
 export function getIncidentOr404(db: Db | Tx, incidentId: number): TripEvent {
   const event = db.select().from(trip_events).where(eq(trip_events.id, incidentId)).get();
   if (!event || event.kind !== "incident") fail(404, "Incidente no encontrado");

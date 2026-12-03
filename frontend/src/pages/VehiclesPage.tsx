@@ -1,11 +1,9 @@
 import { cn } from '@cloudflare/kumo'
-import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react'
 import { PageTitle } from '../components/PageHeader'
-import type { ReactNode } from 'react'
 import type { FleetState, FleetVehicle } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { Segmented } from '../components/Segmented'
-import { EmptyRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
+import { EmptyRow, SortableTh, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
 import { ErrorMessage, LinkButton, Loading, SearchInput } from '../components/ui'
 import { formatKm } from '../lib/format'
 import { serviceDetail, STATE, tileNote } from '../lib/fleet'
@@ -241,39 +239,5 @@ function FleetTable({
         ))}
       </TableBody>
     </Table>
-  )
-}
-
-/** Un encabezado que ordena: un clic, ascendente; otro, descendente; el tercero vuelve al orden de la flota. */
-function SortableTh({
-  column,
-  label,
-  sort,
-  onSort,
-  className,
-}: {
-  column: string
-  label: string
-  sort: string
-  onSort: (value: string) => void
-  className?: string
-}): ReactNode {
-  const active = column === '' ? sort === '' : sort.replace(/^-/, '') === column
-  const descending = sort.startsWith('-')
-  const next = column === '' ? '' : !active ? column : descending ? '' : `-${column}`
-  return (
-    <Th
-      className={className}
-      aria-sort={active && column ? (descending ? 'descending' : 'ascending') : undefined}
-    >
-      <button
-        type="button"
-        onClick={() => onSort(next)}
-        className={cn('inline-flex items-center gap-1 hover:text-kumo-strong', active && 'text-kumo-strong')}
-      >
-        {label}
-        {active && column && (descending ? <CaretDownIcon size={12} /> : <CaretUpIcon size={12} />)}
-      </button>
-    </Th>
   )
 }
