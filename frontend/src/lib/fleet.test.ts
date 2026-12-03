@@ -36,6 +36,7 @@ describe('serviceDetail', () => {
     expect(serviceDetail(service({ status: 'due_soon', km_left: 600, days_left: 90 }))).toBe('faltan 600 km')
     expect(serviceDetail(service({ status: 'due_soon', km_left: 15000, days_left: 5 }))).toBe('en 5 días')
     expect(serviceDetail(service({ km_left: null, interval_km: null, days_left: 0 }))).toBe('hoy')
+    expect(serviceDetail(service({ status: 'due_soon', km_left: 0, days_left: 90 }))).toBe('en el límite')
   })
 })
 

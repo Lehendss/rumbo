@@ -7,6 +7,9 @@
   --rumbo-servicio-vencido: var(--color-kumo-danger);
 }
 
+/* En la capa de componentes: una clase de Tailwind en el mismo elemento (whitespace-normal,
+   max-w-full) gana, como con los componentes de Kumo. */
+@layer components {
 .rb-icon { flex: none; }
 
 /* Chips: la forma del Badge de Kumo (redondo, text-xs, medium) con un ícono. */
@@ -75,3 +78,4 @@
 /* Cifras: el número grande y su unidad al lado. Sin tabular-nums: con Schibsted, el punto
    de los miles se ensancha. */
 .rb-figure { font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -0.02em; color: var(--text-color-kumo-strong); }
+}

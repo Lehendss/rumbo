@@ -13,8 +13,10 @@ export function WorkOrderFormPage() {
   const queryClient = useQueryClient()
   const [searchParams] = useSearchParams()
   const [vehicleId, setVehicleId] = useState(searchParams.get('vehiculo') ?? '')
-  const [planId, setPlanId] = useState('')
-  const [description, setDescription] = useState('')
+  // Desde «Hoy» se llega con el plan atrasado ya elegido (?plan=).
+  const [planId, setPlanId] = useState(searchParams.get('plan') ?? '')
+  // Sin escribir nada, la descripción es el nombre del plan elegido.
+  const [typed, setDescription] = useState<string | null>(null)
   const [priority, setPriority] = useState<Priority>('medium')
   const [assigneeId, setAssigneeId] = useState('')
   useBreadcrumbs([{ label: 'Nueva orden' }])
@@ -28,6 +30,7 @@ export function WorkOrderFormPage() {
     queryFn: () => api<MaintenancePlan[]>(`/maintenance/vehicles/${vehicleId}/plans`),
     enabled: vehicleId !== '',
   })
+  const description = typed ?? plans.data?.find((p) => String(p.id) === planId)?.kind_label ?? ''
   const mechanics = useQuery({
     queryKey: ['work-orders', 'mechanics'],
     queryFn: () => api<Mechanic[]>('/work-orders/mechanics'),
@@ -61,7 +64,7 @@ export function WorkOrderFormPage() {
   function choosePlan(id: string) {
     setPlanId(id)
     const plan = plans.data?.find((p) => String(p.id) === id)
-    if (plan && !description) setDescription(plan.kind_label)
+    if (plan && !typed) setDescription(plan.kind_label)
   }
 
   function handleSubmit(event: FormEvent) {

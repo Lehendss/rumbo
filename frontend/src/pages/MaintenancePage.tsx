@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import type { FleetPlan, MaintenanceStatus, Page } from '../api/types'
 import { MaintenanceStatusBadge } from '../components/MaintenanceStatusBadge'
@@ -13,8 +14,10 @@ import { maintenanceStatusLabels, toOptions } from '../lib/labels'
 const statusOptions = [{ value: '', label: 'Todos los estados' }, ...toOptions(maintenanceStatusLabels)]
 
 export function MaintenancePage() {
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<MaintenanceStatus | ''>('')
+  // Se puede llegar ya filtrado: «Ver los 20» de «Hoy» abre /mantenimiento?estado=overdue.
+  const [searchParams] = useSearchParams()
+  const [search, setSearch] = useState(searchParams.get('q') ?? '')
+  const [status, setStatus] = useState<MaintenanceStatus | ''>((searchParams.get('estado') as MaintenanceStatus) ?? '')
   const [page, setPage] = useState(1)
 
   const plans = useQuery({

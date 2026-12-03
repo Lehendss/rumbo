@@ -63,6 +63,7 @@ export function serviceDetail(service: ServiceView): string {
   const byKm = kmShare !== null && (dayShare === null || kmShare <= dayShare)
   if (byKm && kmLeft !== null) {
     if (kmLeft < 0) return `${formatKm(-kmLeft)} tarde`
+    if (kmLeft === 0) return 'en el límite'
     return `faltan ${formatKm(kmLeft)}`
   }
   if (daysLeft === null) return '—'
