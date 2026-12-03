@@ -243,6 +243,46 @@ describe("a believable last week", () => {
         ).map((r) => r.day);
         expect(days).toEqual(WEEK);
       });
+
+      test("the last week has orders opened, completed with costs and cancelled", async ({ db }) => {
+        await seedDemo(db, { today: TODAY, now });
+
+        const inWeek = (column: string, extra = "") =>
+          rows(db, `SELECT id FROM work_orders WHERE ${localDay(column)} BETWEEN ? AND ? ${extra}`, WEEK_START, WEEK_END);
+        expect(inWeek("opened_at", "AND plan_id IS NULL").length, "una reparación abierta").toBeGreaterThan(0);
+        expect(inWeek("completed_at", "AND labor_cents > 0 AND parts_cents > 0").length, "completadas").toBeGreaterThan(0);
+        expect(inWeek("cancelled_at").length, "canceladas").toBeGreaterThan(0);
+      });
+
+      test("the last week has maintenance records", async ({ db }) => {
+        await seedDemo(db, { today: TODAY, now });
+
+        const records = rows(db, "SELECT id FROM maintenance_records WHERE performed_on BETWEEN ? AND ?", WEEK_START, WEEK_END);
+        expect(records.length).toBeGreaterThan(0);
+      });
+
+      test("one vehicle went into the shop and another came out in the last week", async ({ db }) => {
+        await seedDemo(db, { today: TODAY, now });
+
+        const wentIn = rows(
+          db,
+          `SELECT o.id FROM work_orders o JOIN vehicles v ON v.id = o.vehicle_id
+           WHERE v.status = 'in_shop' AND o.status IN ('open', 'in_progress')
+             AND ${localDay("o.opened_at")} BETWEEN ? AND ?`,
+          WEEK_START,
+          TODAY,
+        );
+        const cameOut = rows(
+          db,
+          `SELECT o.id FROM work_orders o JOIN vehicles v ON v.id = o.vehicle_id
+           WHERE v.status = 'active' AND o.status = 'completed'
+             AND ${localDay("o.completed_at")} BETWEEN ? AND ?`,
+          WEEK_START,
+          WEEK_END,
+        );
+        expect(wentIn.length, "entró").toBeGreaterThan(0);
+        expect(cameOut.length, "salió").toBeGreaterThan(0);
+      });
     });
   }
 });

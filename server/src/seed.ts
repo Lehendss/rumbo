@@ -703,6 +703,28 @@ function seedWorkOrders(
     order(vehicle, day, fields);
   }
 
+  // La última semana del taller: una reparación que entró y salió, y una orden
+  // cancelada. Así el reporte semanal siempre tiene de qué hablar.
+  const repairDay = addDays(today, -rng.randint(4, 6));
+  const repair = {
+    description: rng.choice(REPAIRS),
+    priority: rng.choice(["medium", "high"] as const),
+    status: "completed" as const,
+    assignee_id: rng.choice(mechanics).id,
+    started_at: atLocal(repairDay, 13, rng.randint(0, 59)),
+    completed_at: atLocal(addDays(repairDay, rng.randint(1, 2)), 11, rng.randint(0, 59)),
+    ...repairCosts(),
+  };
+  order(rng.choice(working.filter((v) => v.status === "active")), repairDay, repair);
+  const cancelDay = addDays(today, -rng.randint(3, 6));
+  const cancelled = {
+    description: rng.choice(REPAIRS),
+    priority: "low" as const,
+    status: "cancelled" as const,
+    cancelled_at: atLocal(addDays(cancelDay, 1), 9, rng.randint(0, 59)),
+  };
+  order(rng.choice(working), cancelDay, cancelled);
+
   // Numeradas por opened_at; el sort es estable.
   orders.sort((a, b) => a.opened_at.getTime() - b.opened_at.getTime());
   orders.forEach((created, i) => {
