@@ -530,7 +530,14 @@ test("closing a trip cannot wind the odometer back", async ({ client, db, login,
 test("closing a trip by hand clears its incidents", async ({ client, db, login, onDuty }) => {
   const { trip } = await openManual({ client, login, onDuty });
   db.insert(trip_events)
-    .values({ trip_id: trip.id, kind: "incident", place: "Oña", detail: "Derrumbe", delay_minutes: 20 })
+    .values({
+      trip_id: trip.id,
+      vehicle_id: trip.vehicle_id,
+      kind: "incident",
+      place: "Oña",
+      detail: "Derrumbe",
+      delay_minutes: 20,
+    })
     .run();
   const arrived = hoursFromNow(1 / 60);
 
@@ -569,9 +576,16 @@ describe("closing a trip by hand does what the gps arrival does (plan §8.18)", 
     const otherTrip = addTrip(db, other, otherDriver, hoursFromNow(-1));
     const earlier = hoursFromNow(-0.5);
     const values = [
-      { trip_id: otherTrip.id, kind: "incident" as const, place: "Girón", detail: "Neblina" },
-      { trip_id: trip.id, kind: "incident" as const, place: "Cumbe", detail: "Control", cleared_at: earlier },
-      { trip_id: trip.id, kind: "passed" as const, place: "Cumbe" },
+      { trip_id: otherTrip.id, vehicle_id: other.id, kind: "incident" as const, place: "Girón", detail: "Neblina" },
+      {
+        trip_id: trip.id,
+        vehicle_id: trip.vehicle_id,
+        kind: "incident" as const,
+        place: "Cumbe",
+        detail: "Control",
+        cleared_at: earlier,
+      },
+      { trip_id: trip.id, vehicle_id: trip.vehicle_id, kind: "passed" as const, place: "Cumbe" },
     ];
     db.insert(trip_events).values(values).run();
 
