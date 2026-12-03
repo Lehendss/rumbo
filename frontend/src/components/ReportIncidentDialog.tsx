@@ -31,7 +31,7 @@ export function ReportIncidentDialog({
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog size="lg" className="p-6 sm:w-[600px]">
+      <Dialog size="lg" className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-6 sm:w-[600px]">
         {/* Se monta al abrir: cada vez empieza con los valores de ese momento. */}
         {open && (
           <ReportForm

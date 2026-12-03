@@ -5,7 +5,7 @@ import { api } from '../api/client'
 import type { Dashboard, FleetState } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { Card, ErrorMessage, Link, LinkButton, Loading, Muted } from '../components/ui'
-import { incidentLabel, SERVICE, serviceDetail, STATE } from '../lib/fleet'
+import { incidentLabel, SERVICE, serviceDetail, SEVERITY, STATE } from '../lib/fleet'
 import { formatDate, formatDays, formatTime } from '../lib/format'
 import { useNow } from '../lib/useLive'
 import { Icon, IncidentBadge, PlateChip, ServiceStatus, VehicleState } from '../rumbo/components'
@@ -194,12 +194,23 @@ function ToDecide({ data }: { data: Dashboard }) {
             <Row
               key={`i${incident.id}`}
               lead={
-                <IncidentBadge
-                  kind={incident.incident_kind}
-                  label={incidentLabel(incident.incident_kind, incident.detail)}
-                  severity={incident.severity}
-                  className="whitespace-normal"
-                />
+                <>
+                  <IncidentBadge
+                    kind={incident.incident_kind}
+                    label={incidentLabel(incident.incident_kind, incident.detail)}
+                    className="max-w-full rounded-md whitespace-normal"
+                  />
+                  {incident.severity && (
+                    <span
+                      className={cn(
+                        'mt-1 block text-xs',
+                        incident.severity === 'can_continue' ? 'text-kumo-subtle' : 'font-medium text-kumo-danger',
+                      )}
+                    >
+                      {SEVERITY[incident.severity]}
+                    </span>
+                  )}
+                </>
               }
               action={
                 <LinkButton href={`/incidentes?id=${incident.id}`} size="sm" variant={primary ? 'primary' : 'secondary'}>
