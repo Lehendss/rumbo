@@ -199,3 +199,50 @@ describe("the rules of the demo data", () => {
     }
   });
 });
+
+// El reporte semanal pregunta por los últimos 7 días: tienen que tener movimiento, a
+// cualquier hora que se siembre. Los días son de Ecuador (UTC−5, sin horario de verano).
+describe("a believable last week", () => {
+  const MOMENTS = [
+    ["in the morning", new Date("2026-12-02T08:00:00-05:00")],
+    ["at night", new Date("2026-12-02T22:00:00-05:00")],
+  ] as const;
+
+  // El día de Ecuador de una fecha-hora guardada en UTC.
+  const LOCAL_DAY = "date(datetime(?, '-5 hours'))";
+  const localDay = (column: string) => LOCAL_DAY.replace("?", column);
+  const WEEK = ["2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01"];
+  const [WEEK_START, WEEK_END] = [WEEK[0] as string, WEEK[6] as string];
+
+  for (const [when, now] of MOMENTS) {
+    describe(when, () => {
+      test("every active vehicle with a driver travels until two days before today", async ({ db }) => {
+        await seedDemo(db, { today: TODAY, now });
+
+        const late = rows(
+          db,
+          `SELECT v.plate FROM vehicles v
+           WHERE v.status = 'active'
+             AND EXISTS (SELECT 1 FROM assignments a WHERE a.vehicle_id = v.id
+                         AND a.starts_on <= '2026-11-29' AND (a.ends_on IS NULL OR a.ends_on >= '2026-12-01'))
+             AND NOT EXISTS (SELECT 1 FROM trips t WHERE t.vehicle_id = v.id AND t.arrived_at IS NOT NULL
+                             AND ${localDay("t.departed_at")} >= '2026-11-29')`,
+        );
+        expect(late).toEqual([]);
+      });
+
+      test("each of the last seven days has trips", async ({ db }) => {
+        await seedDemo(db, { today: TODAY, now });
+
+        const days = rows(
+          db,
+          `SELECT DISTINCT ${localDay("departed_at")} AS day FROM trips
+           WHERE ${localDay("departed_at")} BETWEEN ? AND ? ORDER BY day`,
+          WEEK_START,
+          WEEK_END,
+        ).map((r) => r.day);
+        expect(days).toEqual(WEEK);
+      });
+    });
+  }
+});

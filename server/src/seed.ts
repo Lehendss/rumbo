@@ -778,6 +778,56 @@ function seedTrips(tx: Tx, rng: Rng, today: string, now: Date, fleet: Vehicle[],
     };
   };
 
+  /**
+   * Las idas y vueltas de un vehículo, armadas hacia atrás: la última vuelta llega el
+   * último día (o el anterior) y cada viaje termina antes de que empiece el siguiente,
+   * con el recorrido local en medio. Así la semana pasada nunca queda vacía; lo que se
+   * corta, cuando el kilometraje ya no da, es la historia más vieja.
+   */
+  const roundTrips = (vehicle: Vehicle, lastDay: string): NewTrip[] => {
+    const routes = routesFrom(vehicle.base);
+    const firstDay = addDays(today, -180);
+    const floorKm = kmOn(vehicle, firstDay, today);
+    // Lo más que puede marcar el odómetro al final de cada vuelta.
+    let ceilingKm = kmOn(vehicle, lastDay, today);
+    let back = addDays(lastDay, -rng.randint(0, 1));
+    const planned: NewTrip[][] = [];
+    for (;;) {
+      const route = rng.choices(
+        routes,
+        routes.map((r) => r.weight),
+      );
+      const out = route.hours < 2 ? back : addDays(back, -1);
+      if (out < firstDay) break;
+      const driverId = driverOn(vehicle, out);
+      if (driverId === null || driverOn(vehicle, back) !== driverId) {
+        back = addDays(back, -1);
+        continue;
+      }
+      // Lo más que puede sumar una ida y vuelta: dos veces la ruta, más 6 km de
+      // desvío en cada tramo y hasta 15 km entre la llegada y la vuelta.
+      const startKm = ceilingKm - rng.randint(5, 40) - (2 * route.km + 2 * 6 + 15);
+      if (startKm < floorKm) break;
+      const going = trip(vehicle, driverId, vehicle.base, route.destination, route, out, 6, startKm);
+      const coming = trip(
+        vehicle,
+        driverId,
+        route.destination,
+        vehicle.base,
+        route,
+        back,
+        14,
+        going.end_km + rng.randint(0, 15),
+      );
+      planned.push([going, coming]);
+      ceilingKm = startKm;
+      const [minGap, maxGap] = TRIP_GAP_DAYS[vehicle.type];
+      back = addDays(out, -rng.randint(minGap, maxGap));
+    }
+    // Del más viejo al más nuevo, como si se hubieran registrado en orden.
+    return planned.reverse().flat();
+  };
+
   const rows: NewTrip[] = [];
   const onTheRoad = new Set(
     rng.sample(
@@ -790,35 +840,10 @@ function seedTrips(tx: Tx, rng: Rng, today: string, now: Date, fleet: Vehicle[],
     let lastDay = addDays(today, -1);
     if (vehicle.status === "out_of_service") lastDay = addDays(today, -60);
     else if (vehicle.status === "in_shop") lastDay = addDays(today, -4);
-    const routes = routesFrom(vehicle.base);
-    let day = addDays(today, -180);
-    let odometer = kmOn(vehicle, day, today);
-    while (day < lastDay) {
-      const driverId = driverOn(vehicle, day);
-      const route = rng.choices(
-        routes,
-        routes.map((r) => r.weight),
-      );
-      const back = route.hours < 2 ? day : addDays(day, 1);
-      // El odómetro solo sube: cada viaje sale de donde quedó el anterior (más el
-      // recorrido local), sin pasar del kilometraje que tiene hoy el vehículo.
-      const startKm = Math.max(kmOn(vehicle, day, today), odometer + rng.randint(5, 40));
-      const fits = startKm + 2 * route.km + 50 <= kmOn(vehicle, lastDay, today);
-      if (!fits || back > lastDay) break;
-      if (driverId === null || driverOn(vehicle, back) !== driverId) {
-        day = addDays(day, 1);
-        continue;
-      }
-      const out = trip(vehicle, driverId, vehicle.base, route.destination, route, day, 6, startKm);
-      const ret = trip(vehicle, driverId, route.destination, vehicle.base, route, back, 14, out.end_km + rng.randint(0, 15));
-      rows.push(out, ret);
-      odometer = ret.end_km;
-      const [minGap, maxGap] = TRIP_GAP_DAYS[vehicle.type];
-      day = addDays(back, rng.randint(minGap, maxGap));
-    }
+    rows.push(...roundTrips(vehicle, lastDay));
 
     if (onTheRoad.has(vehicle)) {
-      const route = routes[0] as Route;
+      const route = routesFrom(vehicle.base)[0] as Route;
       const departed = minusMinutes(now, rng.randint(30, 150));
       const [client, cargo, weightKg] = pickCargo(rng, vehicle.base, vehicle.type);
       rows.push({
