@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; background: #fff; }
+  /* Hoja A4 que imprime el sistema del concesionario: monoespaciada, con códigos. */
+  .hoja { width: 210mm; min-height: 250mm; padding: 12mm 14mm; box-sizing: border-box;
+    font-family: "DejaVu Sans Mono", "Courier New", monospace; font-size: 9pt; color: #111; }
+  .cabecera { display: flex; justify-content: space-between; border-bottom: 1px solid #111; padding-bottom: 3mm; }
+  .nombre { font: 700 16pt "DejaVu Sans", Arial, sans-serif; }
+  .marca { font: 600 9pt "DejaVu Sans", Arial, sans-serif; color: #444; }
+  .orden { text-align: right; }
+  .orden b { font-size: 13pt; }
+  .bloque { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2mm 8mm; margin: 5mm 0; }
+  .seccion { margin-top: 5mm; font-weight: 700; border-bottom: 1px solid #111; }
+  table { width: 100%; border-collapse: collapse; margin-top: 1mm; }
+  th, td { padding: 1.2mm 1mm; text-align: left; }
+  th { border-bottom: 1px dashed #111; }
+  .num { text-align: right; }
+  .totales { width: 80mm; margin: 5mm 0 0 auto; }
+  .totales tr:last-child td { font-weight: 700; border-top: 1px solid #111; }
+  .pie { margin-top: 14mm; display: grid; grid-template-columns: 1fr 1fr; gap: 20mm; font-size: 8pt; }
+  .pie div { border-top: 1px solid #111; padding-top: 1mm; text-align: center; }
+</style>
+</head>
+<body>
+<div class="hoja">
+  <div class="cabecera">
+    <div>
+      <div class="nombre">{{taller}}</div>
+      <div class="marca">Concesionario autorizado {{marca}} · Taller de servicio</div>
+      <div>RUC {{ruc}} · {{direccion}} · {{telefono}}</div>
+    </div>
+    <div class="orden">ORDEN DE REPARACIÓN<br><b>OR-{{numero}}</b><br>Emisión: {{fecha_texto}}</div>
+  </div>
+  <div class="bloque">
+    <div>CLIENTE ....: {{cliente}}</div>
+    <div>COD. CLIENTE: C-{{codigo_cliente}}</div>
+    <div>RUC ........: {{ruc_cliente}}</div>
+    <div>ASESOR .....: {{asesor}}</div>
+    <div>PLACA ......: {{placa}}</div>
+    <div>KILOMETRAJE : {{km_texto}}</div>
+    <div>VEHÍCULO ...: {{vehiculo}}</div>
+    <div>SERVICIO ...: {{descripcion}}</div>
+    {{#otra_placa}}<div>PLACA 2 ....: {{otra_placa}}</div><div>NOTA .......: incluye segunda unidad</div>{{/otra_placa}}
+  </div>
+  <div class="seccion">REPUESTOS</div>
+  <table>
+    <tr><th>CÓDIGO</th><th>DESCRIPCIÓN</th><th class="num">CANT</th><th class="num">P.UNIT</th><th class="num">TOTAL</th></tr>
+    {{#lineas}}<tr><td>{{codigo}}</td><td>{{detalle}}</td><td class="num">{{cantidad}}</td><td class="num">{{unitario}}</td><td class="num">{{valor}}</td></tr>{{/lineas}}
+  </table>
+  <div class="seccion">MANO DE OBRA</div>
+  <table>
+    <tr><td>MO-{{codigo_mo}}</td><td>{{descripcion}} (tiempo estándar)</td><td class="num">{{mano_de_obra}}</td></tr>
+  </table>
+  <table class="totales">
+    <tr><td>TOTAL REPUESTOS</td><td class="num">{{repuestos}}</td></tr>
+    <tr><td>TOTAL MANO DE OBRA</td><td class="num">{{mano_de_obra}}</td></tr>
+    <tr><td>SUBTOTAL</td><td class="num">{{subtotal}}</td></tr>
+    <tr><td>IVA 15%</td><td class="num">{{iva}}</td></tr>
+    <tr><td>TOTAL A PAGAR USD</td><td class="num">{{total_mostrado}}</td></tr>
+  </table>
+  <div class="pie"><div>Firma del cliente</div><div>Jefe de taller</div></div>
+</div>
+</body>
+</html>

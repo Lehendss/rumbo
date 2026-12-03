@@ -1,0 +1,34 @@
+{
+  "documento": "04-frenos",
+  "formato": "frenos",
+  "caso": "letra_a_mano",
+  "taller": "Frenos y Embragues del Sur",
+  "ruc_taller": "0195389047001",
+  "numero": "003595",
+  "fecha": "2026-11-14",
+  "placa": "AGY-6857",
+  "vehiculo": "Chevrolet D-Max 2019",
+  "kilometraje": 201800,
+  "descripcion": "Cambio de kit de embrague",
+  "lineas": [
+    {
+      "detalle": "Kit de embrague (disco, plato, rulimán)",
+      "cantidad": 1,
+      "unitario": "323.38",
+      "valor": "323.38"
+    },
+    {
+      "detalle": "Bomba auxiliar de embrague",
+      "cantidad": 1,
+      "unitario": "64.68",
+      "valor": "64.68"
+    }
+  ],
+  "mano_de_obra_usd": "166.00",
+  "repuestos_usd": "388.06",
+  "subtotal_usd": "554.06",
+  "iva_usd": "83.11",
+  "total_usd": "637.17",
+  "campos_tapados": [],
+  "resultado_esperado": "Se crea la orden con estos valores, aunque estén escritos a mano"
+}

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; background: #fff; }
+  /* Media hoja A5, impresa en una impresora de tinta que ya pide cartucho. */
+  .hoja { width: 148mm; min-height: 200mm; padding: 9mm 10mm; box-sizing: border-box;
+    font-family: "DejaVu Sans", Arial, sans-serif; font-size: 9.5pt; color: #1d2a44; }
+  .cabecera { display: flex; gap: 4mm; align-items: center; border-bottom: 2px solid #b8231d; padding-bottom: 3mm; }
+  .logo { width: 17mm; height: 17mm; border-radius: 50%; background: #b8231d; color: #fff;
+    display: flex; align-items: center; justify-content: center; font: 700 15pt Georgia, serif; }
+  .nombre { font: 700 15pt Georgia, serif; color: #b8231d; letter-spacing: .3px; }
+  .datos-taller { font-size: 8pt; line-height: 1.35; }
+  .titulo { display: flex; justify-content: space-between; margin: 4mm 0 2mm; font-weight: 700; }
+  .numero { color: #b8231d; font-size: 11pt; }
+  table { width: 100%; border-collapse: collapse; }
+  .cliente td { padding: 1mm 0; }
+  .cliente td:first-child { width: 28mm; color: #556; }
+  .detalle { margin-top: 4mm; }
+  .detalle th { background: #1d2a44; color: #fff; font-weight: 600; padding: 1.5mm; text-align: left; font-size: 8.5pt; }
+  .detalle td { padding: 1.5mm; border-bottom: 1px solid #ccd; }
+  .num { text-align: right; white-space: nowrap; }
+  .totales { margin-top: 3mm; margin-left: auto; width: 60mm; }
+  .totales td { padding: 1mm 1.5mm; }
+  .totales .total td { font-weight: 700; font-size: 11pt; border-top: 2px solid #1d2a44; }
+  .pie { margin-top: 8mm; display: flex; justify-content: space-between; font-size: 8pt; color: #556; }
+  .firma { border-top: 1px solid #556; width: 45mm; text-align: center; padding-top: 1mm; }
+</style>
+</head>
+<body>
+<div class="hoja">
+  <div class="cabecera">
+    <div class="logo">LM</div>
+    <div>
+      <div class="nombre">Lubricadora La Merced</div>
+      <div class="datos-taller">Lubricación · cambio de aceite · filtros<br>
+        RUC 0194123388001 · Av. Huayna Cápac 4-58 y Pío Bravo, Cuenca<br>Teléfono 07 284 1936</div>
+    </div>
+  </div>
+  <div class="titulo"><span>ORDEN DE SERVICIO</span><span class="numero">N.º 006529</span></div>
+  <table class="cliente">
+    <tr><td>Fecha</td><td>03/12/2026</td></tr>
+    <tr><td>Cliente</td><td>Transportes Rumbo Austral · RUC 0193001122001</td></tr>
+    <tr><td>Placa</td><td><b>AXW-9671</b></td></tr>
+    <tr><td>Vehículo</td><td>Chevrolet NPR 2020</td></tr>
+    <tr><td>Kilometraje</td><td>274.300 km</td></tr>
+    <tr><td>Trabajo</td><td>Cambio de aceite y filtros</td></tr>
+  </table>
+  <table class="detalle">
+    <tr><th>Detalle</th><th class="num">Cant.</th><th class="num">P. unit.</th><th class="num">Valor</th></tr>
+    <tr><td>Aceite 15W40 diésel (galón)</td><td class="num">3</td><td class="num">11.48</td><td class="num">34.44</td></tr><tr><td>Filtro de aceite</td><td class="num">1</td><td class="num">8.03</td><td class="num">8.03</td></tr><tr><td>Filtro de combustible</td><td class="num">1</td><td class="num">9.18</td><td class="num">9.18</td></tr><tr><td>Filtro de aire</td><td class="num">1</td><td class="num">6.89</td><td class="num">6.89</td></tr>
+    <tr><td>Mano de obra</td><td class="num">1</td><td class="num">32.00</td><td class="num">32.00</td></tr>
+  </table>
+  <table class="totales">
+    <tr><td>Repuestos</td><td class="num">58.54</td></tr>
+    <tr><td>Mano de obra</td><td class="num">32.00</td></tr>
+    <tr><td>Subtotal</td><td class="num">90.54</td></tr>
+    <tr><td>IVA 15 %</td><td class="num">13.58</td></tr>
+    <tr class="total"><td>TOTAL USD</td><td class="num">104.12</td></tr>
+  </table>
+  <div class="pie">
+    <div class="firma">Recibí conforme</div>
+    <div class="firma">Por el taller</div>
+  </div>
+</div>
+</body>
+</html>

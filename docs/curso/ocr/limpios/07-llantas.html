@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; background: #fff; }
+  /* Proforma de una llantera: A5 vertical, impresa en blanco y negro. */
+  .hoja { width: 148mm; min-height: 196mm; padding: 9mm; box-sizing: border-box;
+    font-family: "Liberation Sans", Arial, sans-serif; font-size: 9pt; color: #111; }
+  .cabecera { display: grid; grid-template-columns: 1fr auto; gap: 3mm; border: 2px solid #111; padding: 3mm; }
+  .nombre { font: 900 17pt "Liberation Sans", Arial, sans-serif; text-transform: uppercase; letter-spacing: -.3px; }
+  .lema { font-style: italic; font-size: 8pt; }
+  .caja { border: 2px solid #111; padding: 2mm 3mm; text-align: center; }
+  .caja b { display: block; font-size: 11pt; }
+  .datos { display: grid; grid-template-columns: 1fr 1fr; gap: 1mm 6mm; margin: 4mm 0; }
+  table { width: 100%; border-collapse: collapse; }
+  .detalle th { border-top: 2px solid #111; border-bottom: 2px solid #111; padding: 1.5mm 1mm; text-align: left; }
+  .detalle td { padding: 1.6mm 1mm; border-bottom: 1px dashed #777; }
+  .num { text-align: right; white-space: nowrap; }
+  .totales { width: 62mm; margin: 3mm 0 0 auto; }
+  .totales td { padding: 1mm; }
+  .totales tr:last-child td { border-top: 2px solid #111; font-weight: 800; font-size: 11pt; }
+  .nota { margin-top: 6mm; font-size: 7.5pt; }
+</style>
+</head>
+<body>
+<div class="hoja">
+  <div class="cabecera">
+    <div>
+      <div class="nombre">Llantas Totoracocha</div>
+      <div class="lema">Llantas, aros, alineación y balanceo computarizado</div>
+      <div>RUC 0196712151001 · Av. Max Uhle 3-15 y Pumapungo, Cuenca · 07 286 5510</div>
+    </div>
+    <div class="caja">PROFORMA<b>N.º 001467</b></div>
+  </div>
+  <div class="datos">
+    <div><b>Fecha:</b> 20/11/2026</div>
+    <div><b>Placa:</b> AOC-8502</div>
+    <div><b>Cliente:</b> Transportes Rumbo Austral</div>
+    <div><b>Km:</b> 448.790</div>
+    <div><b>RUC cliente:</b> 0193001122001</div>
+    <div><b>Vehículo:</b> Hyundai H1 2013</div>
+  </div>
+  <div><b>Trabajo:</b> Cambio de llantas y alineación</div>
+  <table class="detalle" style="margin-top:3mm">
+    <tr><th>Cant.</th><th>Descripción</th><th class="num">P. unitario</th><th class="num">Total</th></tr>
+    <tr><td>4</td><td>Llanta 225/75R16C</td><td class="num">$ 363.30</td><td class="num">$ 1453.20</td></tr><tr><td>4</td><td>Válvula</td><td class="num">$ 6.05</td><td class="num">$ 24.20</td></tr><tr><td>1</td><td>Alineación y balanceo</td><td class="num">$ 64.59</td><td class="num">$ 64.59</td></tr>
+    <tr><td>1</td><td>Montaje y mano de obra</td><td class="num">$ 98.00</td><td class="num">$ 98.00</td></tr>
+  </table>
+  <table class="totales">
+    <tr><td>Subtotal 15 %</td><td class="num">$ 1639.99</td></tr>
+    <tr><td>IVA 15 %</td><td class="num">$ 246.00</td></tr>
+    <tr><td>TOTAL</td><td class="num">$ 1885.99</td></tr>
+  </table>
+  <div class="nota">Proforma válida por 8 días. Precios incluyen garantía de fábrica contra defectos.</div>
+</div>
+</body>
+</html>

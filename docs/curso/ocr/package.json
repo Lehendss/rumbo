@@ -1,0 +1,16 @@
+{
+  "name": "rumbo-ocr-documentos",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "limpios": "node generar.ts --sin-fotos",
+    "fotos": "node generar.ts",
+    "verificar": "node verificar.ts"
+  },
+  "dependencies": {
+    "playwright": "1.61.1"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "documento": "07-llantas",
+  "formato": "llantas",
+  "caso": "normal",
+  "taller": "Llantas Totoracocha",
+  "ruc_taller": "0196712151001",
+  "numero": "001467",
+  "fecha": "2026-11-20",
+  "placa": "AOC-8502",
+  "vehiculo": "Hyundai H1 2013",
+  "kilometraje": 448790,
+  "descripcion": "Cambio de llantas y alineación",
+  "lineas": [
+    {
+      "detalle": "Llanta 225/75R16C",
+      "cantidad": 4,
+      "unitario": "363.30",
+      "valor": "1453.20"
+    },
+    {
+      "detalle": "Válvula",
+      "cantidad": 4,
+      "unitario": "6.05",
+      "valor": "24.20"
+    },
+    {
+      "detalle": "Alineación y balanceo",
+      "cantidad": 1,
+      "unitario": "64.59",
+      "valor": "64.59"
+    }
+  ],
+  "mano_de_obra_usd": "98.00",
+  "repuestos_usd": "1541.99",
+  "subtotal_usd": "1639.99",
+  "iva_usd": "246.00",
+  "total_usd": "1885.99",
+  "campos_tapados": [],
+  "resultado_esperado": "Se crea la orden con estos valores"
+}

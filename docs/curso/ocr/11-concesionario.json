@@ -1,0 +1,46 @@
+{
+  "documento": "11-concesionario",
+  "formato": "concesionario",
+  "caso": "normal",
+  "taller": "Automotores del Austro",
+  "ruc_taller": "0191904486001",
+  "numero": "009385",
+  "fecha": "2026-11-30",
+  "placa": "UKJ-7689",
+  "vehiculo": "Mercedes-Benz Sprinter 515 2020",
+  "kilometraje": 256380,
+  "descripcion": "Revisión general de mantenimiento",
+  "lineas": [
+    {
+      "detalle": "Kit de mantenimiento (filtros y empaques)",
+      "cantidad": 1,
+      "unitario": "37.96",
+      "valor": "37.96"
+    },
+    {
+      "detalle": "Aceite de motor (galón)",
+      "cantidad": 3,
+      "unitario": "10.12",
+      "valor": "30.36"
+    },
+    {
+      "detalle": "Refrigerante (galón)",
+      "cantidad": 1,
+      "unitario": "9.11",
+      "valor": "9.11"
+    },
+    {
+      "detalle": "Escaneo electrónico",
+      "cantidad": 1,
+      "unitario": "7.59",
+      "valor": "7.59"
+    }
+  ],
+  "mano_de_obra_usd": "46.00",
+  "repuestos_usd": "85.02",
+  "subtotal_usd": "131.02",
+  "iva_usd": "19.65",
+  "total_usd": "150.67",
+  "campos_tapados": [],
+  "resultado_esperado": "Se crea la orden con estos valores"
+}

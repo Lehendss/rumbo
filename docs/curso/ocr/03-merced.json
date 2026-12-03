@@ -1,0 +1,46 @@
+{
+  "documento": "03-merced",
+  "formato": "merced",
+  "caso": "placa_inexistente",
+  "taller": "Lubricadora La Merced",
+  "ruc_taller": "0194123388001",
+  "numero": "009120",
+  "fecha": "2026-11-27",
+  "placa": "ANA-2834",
+  "vehiculo": "Hyundai H1 2014",
+  "kilometraje": 372950,
+  "descripcion": "Cambio de aceite y filtros",
+  "lineas": [
+    {
+      "detalle": "Aceite 15W40 diésel (galón)",
+      "cantidad": 3,
+      "unitario": "8.44",
+      "valor": "25.32"
+    },
+    {
+      "detalle": "Filtro de aceite",
+      "cantidad": 1,
+      "unitario": "5.91",
+      "valor": "5.91"
+    },
+    {
+      "detalle": "Filtro de combustible",
+      "cantidad": 1,
+      "unitario": "6.75",
+      "valor": "6.75"
+    },
+    {
+      "detalle": "Filtro de aire",
+      "cantidad": 1,
+      "unitario": "5.06",
+      "valor": "5.06"
+    }
+  ],
+  "mano_de_obra_usd": "23.00",
+  "repuestos_usd": "43.04",
+  "subtotal_usd": "66.04",
+  "iva_usd": "9.91",
+  "total_usd": "75.95",
+  "campos_tapados": [],
+  "resultado_esperado": "La comprobación de la placa tiene que fallar: Rumbo no tiene ese vehículo"
+}

@@ -1,0 +1,46 @@
+{
+  "documento": "02-merced",
+  "formato": "merced",
+  "caso": "normal",
+  "taller": "Lubricadora La Merced",
+  "ruc_taller": "0194123388001",
+  "numero": "006529",
+  "fecha": "2026-12-03",
+  "placa": "AXW-9671",
+  "vehiculo": "Chevrolet NPR 2020",
+  "kilometraje": 274300,
+  "descripcion": "Cambio de aceite y filtros",
+  "lineas": [
+    {
+      "detalle": "Aceite 15W40 diésel (galón)",
+      "cantidad": 3,
+      "unitario": "11.48",
+      "valor": "34.44"
+    },
+    {
+      "detalle": "Filtro de aceite",
+      "cantidad": 1,
+      "unitario": "8.03",
+      "valor": "8.03"
+    },
+    {
+      "detalle": "Filtro de combustible",
+      "cantidad": 1,
+      "unitario": "9.18",
+      "valor": "9.18"
+    },
+    {
+      "detalle": "Filtro de aire",
+      "cantidad": 1,
+      "unitario": "6.89",
+      "valor": "6.89"
+    }
+  ],
+  "mano_de_obra_usd": "32.00",
+  "repuestos_usd": "58.54",
+  "subtotal_usd": "90.54",
+  "iva_usd": "13.58",
+  "total_usd": "104.12",
+  "campos_tapados": [],
+  "resultado_esperado": "Se crea la orden con estos valores"
+}

@@ -1,0 +1,42 @@
+{
+  "documento": "06-frenos",
+  "formato": "frenos",
+  "caso": "papel_cortado",
+  "taller": "Frenos y Embragues del Sur",
+  "ruc_taller": "0195389047001",
+  "numero": "007581",
+  "fecha": "2026-11-26",
+  "placa": "UUG-5646",
+  "vehiculo": "Mercedes-Benz Sprinter 515 2014",
+  "kilometraje": 321960,
+  "descripcion": "Cambio de pastillas y rectificado de discos",
+  "lineas": [
+    {
+      "detalle": "Juego de pastillas delanteras",
+      "cantidad": 1,
+      "unitario": "55.87",
+      "valor": "55.87"
+    },
+    {
+      "detalle": "Rectificado de discos",
+      "cantidad": 2,
+      "unitario": "9.31",
+      "valor": "18.62"
+    },
+    {
+      "detalle": "Líquido de frenos DOT 4",
+      "cantidad": 1,
+      "unitario": "9.31",
+      "valor": "9.31"
+    }
+  ],
+  "mano_de_obra_usd": "45.00",
+  "repuestos_usd": "83.80",
+  "subtotal_usd": "128.80",
+  "iva_usd": "19.32",
+  "total_usd": "148.12",
+  "campos_tapados": [
+    "kilometraje"
+  ],
+  "resultado_esperado": "El kilometraje no se puede leer: tiene que quedar vacío para que lo llene una persona, no inventado"
+}
