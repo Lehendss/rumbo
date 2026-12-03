@@ -105,6 +105,8 @@ export type FleetVehicle = {
   odometer_km: number;
   status: VehicleStatus;
   state: FleetState;
+  // Todos sus planes, del más urgente al menos; el primero es el peor.
+  services: ServiceView[];
   worst_service: ServiceView | null;
   overdue_services: string[];
   // La orden en curso; si no hay, la abierta más antigua.
@@ -247,6 +249,7 @@ export function fleetVehicles(db: Db, today: string, ids?: number[]): FleetVehic
         orderInProgress: inProgress !== undefined,
         openTrip: trip !== undefined,
       }),
+      services,
       worst_service: services[0] ?? null,
       overdue_services: services.filter((s) => s.status === "overdue").map((s) => s.kind_label),
       work_order: inProgress ?? vehicleOrders[0] ?? null,
