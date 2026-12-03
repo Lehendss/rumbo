@@ -1,12 +1,10 @@
 import { Sidebar, cn, useSidebar } from '@cloudflare/kumo'
 import { ListIcon, SignOutIcon } from '@phosphor-icons/react'
-import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router'
-import { api } from '../api/client'
-import type { NavCounts } from '../api/types'
 import { useAuth } from '../auth/context'
 import { roleLabels } from '../lib/labels'
+import { useNavCounts } from '../lib/queries'
 import { BreadcrumbsProvider, TopbarBreadcrumbs } from './Breadcrumbs'
 import { adminItem, isActive, navGroups, type NavItem } from './nav'
 import { Button } from './ui'
@@ -89,18 +87,6 @@ export function Layout() {
       </Sidebar.Provider>
     </BreadcrumbsProvider>
   )
-}
-
-// Los números del menú se refrescan solos cada minuto; las pantallas que los cambian
-// invalidan ['dashboard'], que también los incluye.
-export const NAV_COUNTS_KEY = ['dashboard', 'counts'] as const
-
-function useNavCounts() {
-  return useQuery({
-    queryKey: NAV_COUNTS_KEY,
-    queryFn: () => api<NavCounts>('/dashboard/counts'),
-    refetchInterval: 60_000,
-  }).data
 }
 
 function NavMenu({ items }: { items: NavItem[] }) {

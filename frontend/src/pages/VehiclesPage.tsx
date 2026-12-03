@@ -1,8 +1,6 @@
 import { Text, cn } from '@cloudflare/kumo'
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react'
-import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { api } from '../api/client'
 import type { FleetState, FleetVehicle } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { Segmented } from '../components/Segmented'
@@ -11,14 +9,9 @@ import { ErrorMessage, LinkButton, Loading, SearchInput } from '../components/ui
 import { formatKm } from '../lib/format'
 import { serviceDetail, STATE, tileNote } from '../lib/fleet'
 import { bases } from '../lib/labels'
+import { useFleet } from '../lib/queries'
 import { useUrlState } from '../lib/useUrlState'
 import { FleetTile, Icon, PlateChip, ServiceStatus, VehicleState } from '../rumbo/components'
-
-export const FLEET_KEY = ['fleet'] as const
-
-export function useFleet() {
-  return useQuery({ queryKey: FLEET_KEY, queryFn: () => api<{ vehicles: FleetVehicle[] }>('/fleet') })
-}
 
 const STATE_FILTERS: FleetState[] = ['stopped', 'in_shop', 'on_route', 'operational', 'retired']
 
