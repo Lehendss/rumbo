@@ -73,7 +73,7 @@
 .rb-tile-marks { display: inline-flex; gap: 4px; }
 .rb-tile-plate { font-size: 14px; line-height: 18px; font-weight: 700; letter-spacing: .04em; color: var(--text-color-kumo-strong); }
 .rb-tile-model { font-size: 12px; line-height: 16px; color: var(--text-color-kumo-subtle); }
-.rb-tile-note { font-size: 12px; line-height: 16px; font-weight: 500; margin-top: 4px; }
+.rb-tile-note { font-size: 12px; line-height: 16px; margin-top: 4px; color: var(--text-color-kumo-default); }
 
 /* Cifras: el número grande y su unidad al lado. Sin tabular-nums: con Schibsted, el punto
    de los miles se ensancha. */

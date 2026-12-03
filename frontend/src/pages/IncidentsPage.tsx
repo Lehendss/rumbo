@@ -7,8 +7,8 @@ import { useCanManageFleet } from '../auth/context'
 import { IncidentDecision } from '../components/IncidentDecision'
 import { ReportIncidentDialog } from '../components/ReportIncidentDialog'
 import { Segmented } from '../components/Segmented'
-import { Button, ErrorMessage, Link, LinkButton, Loading, Muted } from '../components/ui'
-import { formatDuration, INCIDENT_STATUS, incidentLabel, isRoad, SEVERITY, SOURCE } from '../lib/fleet'
+import { Button, ErrorMessage, LinkButton, Loading, Muted } from '../components/ui'
+import { formatDuration, INCIDENT_STATUS, isRoad, SOURCE } from '../lib/fleet'
 import { formatAgo, formatDate, formatTime } from '../lib/format'
 import { useNow } from '../lib/useLive'
 import { useUrlState } from '../lib/useUrlState'
@@ -21,10 +21,10 @@ const ORDER_STATUS: Record<string, string> = {
   cancelled: 'Cancelada',
 }
 
-/** «Hoy 06:52», «29/11 10:05». */
+/** «Hoy 06:52», «29 nov 2026 10:05». */
 function when(iso: string, now: Date): string {
   const sameDay = formatDate(iso) === formatDate(now.toISOString())
-  return `${sameDay ? 'Hoy' : formatDate(iso).slice(0, 5)} ${formatTime(iso)}`
+  return `${sameDay ? 'Hoy' : formatDate(iso)}, ${formatTime(iso)}`
 }
 
 function whereOf(incident: Incident): string {
@@ -160,20 +160,8 @@ function IncidentRow({
       )}
     >
       <span className="min-w-0">
-        <IncidentBadge
-          kind={incident.incident_kind}
-          label={incidentLabel(incident.incident_kind, incident.detail)}
-          className="max-w-full whitespace-normal rounded-md"
-        />
-        <span className="mt-1 block text-xs text-kumo-subtle">
-          {incident.severity && (
-            <span className={incident.severity === 'can_continue' ? undefined : 'font-medium text-kumo-danger'}>
-              {SEVERITY[incident.severity]} ·{' '}
-            </span>
-          )}
-          {incident.code}
-          {incident.source && ` · ${SOURCE[incident.source]}`}
-        </span>
+        <IncidentBadge kind={incident.incident_kind} severity={incident.severity} />
+        <span className="mt-1 block truncate text-sm text-kumo-subtle">{incident.detail}</span>
       </span>
       <span>
         <PlateChip plate={incident.vehicle.plate} type={incident.vehicle.type} size="sm" />
@@ -204,28 +192,13 @@ function IncidentPanel({ id, canManage, now }: { id: number; canManage: boolean;
   if (!detail.data) return <Loading />
   const incident = detail.data
   const mechanical = !isRoad(incident.incident_kind)
-  const worn = incident.services.filter((s) => s.status !== 'ok').slice(0, 3)
-  const wear = worn.length > 0 ? worn : incident.services.slice(0, 2)
+  const wear = incident.services.filter((s) => s.status !== 'ok').slice(0, 2)
 
   return (
     <LayerCard aria-label={`Detalle de ${incident.code}`} className="space-y-4 p-5 xl:sticky xl:top-6">
-      <div>
-        <p className="text-xs text-kumo-subtle">
-          {incident.code}
-          {incident.source && ` · ${SOURCE[incident.source]}`}
-        </p>
-        <div className="mt-2">
-          <IncidentBadge
-            kind={incident.incident_kind}
-            label={incidentLabel(incident.incident_kind, incident.detail)}
-            severity={incident.severity}
-            className="whitespace-normal"
-          />
-        </div>
-        <h2 className="mt-2 text-lg font-semibold text-kumo-strong">
-          {incident.vehicle.plate} · {incident.place}
-        </h2>
-        <p className="mt-1 text-kumo-default">{incident.detail}</p>
+      <div className="space-y-2">
+        <IncidentBadge kind={incident.incident_kind} severity={incident.severity} />
+        <p className="text-kumo-strong">{incident.detail}</p>
       </div>
 
       <dl className="grid grid-cols-[100px_1fr] gap-x-3 gap-y-2 text-sm">
@@ -238,13 +211,14 @@ function IncidentPanel({ id, canManage, now }: { id: number; canManage: boolean;
           {when(incident.occurred_at, now)}
           {incident.stopped_minutes !== null && ` · ${formatDuration(incident.stopped_minutes)} detenido`}
         </Field>
-        {incident.reported_by && <Field label="Reportó">{incident.reported_by}</Field>}
-        <Field label="Tipo">{mechanical ? 'Mecánico' : 'De vía'}</Field>
+        <Field label="Reportó">
+          {incident.reported_by || (incident.source ? SOURCE[incident.source] : '—')}
+        </Field>
       </dl>
 
       {mechanical && wear.length > 0 && (
         <div className="space-y-3 rounded-lg bg-kumo-recessed p-4">
-          <p className="text-xs font-medium text-kumo-subtle">Su mantenimiento</p>
+          <p className="text-xs font-medium text-kumo-subtle">Mantenimiento</p>
           {wear.map((service) => (
             <WearBar key={service.plan_id} service={service} compact icon={service.kind === 'tires' ? 'llanta' : 'desgaste'} />
           ))}
@@ -259,9 +233,7 @@ function IncidentPanel({ id, canManage, now }: { id: number; canManage: boolean;
         <div className="flex items-center gap-3 rounded-lg bg-kumo-recessed p-4">
           <Icon name="orden-de-trabajo" size={18} className="text-kumo-subtle" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-kumo-strong">
-              {incident.work_order.code} · {incident.work_order.description}
-            </p>
+            <p className="text-sm font-medium text-kumo-strong">{incident.work_order.code}</p>
             <p className="text-sm text-kumo-subtle">
               {ORDER_STATUS[incident.work_order.status]} · {incident.work_order.assignee_name ?? 'sin mecánico'}
             </p>
@@ -275,15 +247,10 @@ function IncidentPanel({ id, canManage, now }: { id: number; canManage: boolean;
         <div className="flex items-start gap-3 rounded-lg bg-kumo-recessed p-4">
           <Icon name="al-dia" size={18} className="rb-ink-al-dia" />
           <div>
-            <p className="font-medium text-kumo-strong">{incident.resolution ? 'Cerrado sin orden' : 'Cerrado'}</p>
+            <p className="font-medium text-kumo-strong">Cerrado</p>
             {incident.resolution && <p className="text-sm text-kumo-subtle">{incident.resolution}</p>}
           </div>
         </div>
-      )}
-      {incident.vehicle && (
-        <p className="text-sm">
-          <Link href={`/vehiculos/${incident.vehicle.id}`}>Ver la ficha de {incident.vehicle.plate}</Link>
-        </p>
       )}
     </LayerCard>
   )

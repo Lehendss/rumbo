@@ -11,7 +11,7 @@ test("a stopping incident at the base: stopped in the fleet, on Hoy, then closed
 
   await page.getByRole("button", { name: "Reportar incidente" }).click();
   await choose(page, "Vehículo", new RegExp(vehicle.plate));
-  await page.getByRole("button", { name: "Eléctrico" }).click();
+  await page.getByRole("button", { name: "Falla eléctrica" }).click();
   await page.getByLabel("Qué dice").fill("No arranca, batería descargada");
   await page.getByRole("button", { name: "Reportar", exact: true }).click();
 
@@ -51,7 +51,7 @@ test("from En vivo: report an incident on a truck and open a high priority order
     await page.goto("/en-vivo");
     await page.getByRole("button", { name: new RegExp(`${vehicle.plate} · desde Cuenca`) }).click();
     await page.getByRole("button", { name: "Reportar incidente" }).click();
-    await page.getByRole("button", { name: "Temperatura" }).click();
+    await page.getByRole("button", { name: "Sobrecalentamiento" }).click();
     await page.getByLabel("Qué dice").fill("Frenos sobrecalentados, olor a quemado");
     await page.getByRole("button", { name: "Reportar", exact: true }).click();
 

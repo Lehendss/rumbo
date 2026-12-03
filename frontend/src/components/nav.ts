@@ -35,12 +35,7 @@ export const navGroups: { label?: string; items: NavItem[] }[] = [
       { to: '/vehiculos', label: 'Vehículos', icon: iconOf('flota') },
       { to: '/en-vivo', label: 'En vivo', icon: iconOf('en-vivo'), badge: { count: 'live_trips', alert: false } },
       { to: '/viajes', label: 'Viajes', icon: iconOf('viajes') },
-      {
-        to: '/conductores',
-        label: 'Conductores',
-        icon: iconOf('conductores'),
-        badge: { count: 'license_problems', alert: true },
-      },
+      { to: '/conductores', label: 'Conductores', icon: iconOf('conductores') },
     ],
   },
 ]

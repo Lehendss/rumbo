@@ -110,7 +110,7 @@ function ReportForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-4">
       <div className="flex items-start justify-between gap-4">
         <Dialog.Title className="text-xl font-semibold text-kumo-strong">Reportar incidente</Dialog.Title>
         <Dialog.Close
@@ -123,6 +123,7 @@ function ReportForm({
       </div>
       <ErrorMessage error={save.error} />
 
+      <div className="grid gap-4 sm:grid-cols-[1.4fr_1fr]">
       <Select
         label="Vehículo"
         required
@@ -139,10 +140,22 @@ function ReportForm({
         ]}
       />
 
+      <Select
+        label="Quién lo reporta"
+        value={who?.value ?? ''}
+        onChange={setReporter}
+        options={reporters.map((r) => ({ value: r.value, label: r.label }))}
+      />
+
+      </div>
+
       <fieldset>
         <legend className="mb-2 text-sm font-medium text-kumo-default">Qué pasó</legend>
-        <KindGroup label="Mecánico" kinds={MECHANICAL_KINDS} value={kind} onChange={setKind} />
-        <KindGroup label="De vía" kinds={ROAD_KINDS} value={kind} onChange={setKind} />
+        <div className="flex flex-wrap gap-1.5">
+          {[...MECHANICAL_KINDS, ...ROAD_KINDS].map((k) => (
+            <KindChip key={k} kind={k} selected={kind === k} onSelect={() => setKind(k)} />
+          ))}
+        </div>
       </fieldset>
 
       <Radio.Group
@@ -167,18 +180,11 @@ function ReportForm({
         <Input label="Cuándo" type="datetime-local" required value={when} onChange={(e) => setWhen(e.target.value)} />
       </div>
 
-      <Select
-        label="Quién lo reporta"
-        value={who?.value ?? ''}
-        onChange={setReporter}
-        options={reporters.map((r) => ({ value: r.value, label: r.label }))}
-      />
-
       <InputArea
         label="Qué dice"
         required
         maxLength={200}
-        rows={3}
+        rows={2}
         value={detail}
         onChange={(e) => setDetail(e.target.value)}
       />
@@ -193,37 +199,19 @@ function ReportForm({
   )
 }
 
-function KindGroup({
-  label,
-  kinds,
-  value,
-  onChange,
-}: {
-  label: string
-  kinds: IncidentKind[]
-  value: IncidentKind
-  onChange: (kind: IncidentKind) => void
-}) {
+function KindChip({ kind, selected, onSelect }: { kind: IncidentKind; selected: boolean; onSelect: () => void }) {
   return (
-    <div className="mb-3">
-      <p className="mb-1.5 text-xs text-kumo-subtle">{label}</p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {kinds.map((kind) => (
-          <button
-            key={kind}
-            type="button"
-            aria-pressed={value === kind}
-            onClick={() => onChange(kind)}
-            className={cn(
-              'flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm ring-1 ring-kumo-line',
-              value === kind ? 'bg-kumo-info-tint text-kumo-strong ring-kumo-brand' : 'bg-kumo-base hover:bg-kumo-tint',
-            )}
-          >
-            <Icon name={kind} size={18} />
-            {INCIDENT_KIND[kind]}
-          </button>
-        ))}
-      </div>
-    </div>
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={cn(
+        'flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm whitespace-nowrap ring-1 ring-kumo-line',
+        selected ? 'bg-kumo-info-tint text-kumo-strong ring-kumo-brand' : 'bg-kumo-base hover:bg-kumo-tint',
+      )}
+    >
+      <Icon name={kind} size={16} />
+      {INCIDENT_KIND[kind]}
+    </button>
   )
 }

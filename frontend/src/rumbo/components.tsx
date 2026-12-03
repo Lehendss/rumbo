@@ -3,10 +3,10 @@
 // estilos están en rumbo.css. Portados del sistema de diseño «Rumbo».
 import { Tooltip, cn } from '@cloudflare/kumo'
 import type { IconWeight } from '@phosphor-icons/react'
-import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { FleetState, IncidentKind, IncidentSeverity, MaintenanceStatus, ServiceView, VehicleType } from '../api/types'
-import { INCIDENT_KIND, isRoad, SERVICE, serviceDetail, SEVERITY, STATE, TYPE_ICON, wearRatio } from '../lib/fleet'
+import { Badge } from '../components/Badge'
+import { INCIDENT_KIND, SERVICE, serviceDetail, SEVERITY, STATE, TYPE_ICON, wearRatio } from '../lib/fleet'
 import { VOCABULARY, type IconName } from './icons'
 
 export function Icon({
@@ -34,32 +34,26 @@ export function Icon({
   )
 }
 
-/** El estado de un vehículo: ícono y palabra; compacto, solo el ícono con su palabra en un tooltip. */
-export function VehicleState({
-  state,
-  compact = false,
-  size = 'sm',
-  className,
-}: {
-  state: FleetState
-  compact?: boolean
-  size?: 'sm' | 'md'
-  className?: string
-}) {
-  const { name, label } = STATE[state]
-  const chip = (
-    <span
-      className={cn('rb-chip', `rb-state-${name}`, compact && 'rb-chip-compact', size === 'md' && 'rb-chip-md', className)}
-      aria-label={compact ? label : undefined}
-    >
-      <Icon name={name} size={size === 'md' ? 16 : 14} title={label} />
-      {!compact && <span>{label}</span>}
-    </span>
+/** El estado de un vehículo, en una insignia sobria; compacto, su ícono con la palabra al pasar encima. */
+export function VehicleState({ state, compact = false, className }: { state: FleetState; compact?: boolean; className?: string }) {
+  const { name, label, tone } = STATE[state]
+  if (compact)
+    return (
+      <Tooltip content={label} render={<span className={cn('inline-flex', className)} />}>
+        <Icon name={name} size={14} className={`rb-ink-${name}`} title={label} />
+      </Tooltip>
+    )
+  return (
+    <Badge tone={tone} className={className}>
+      {label}
+    </Badge>
   )
-  return compact ? <Tooltip content={label}>{chip}</Tooltip> : chip
 }
 
-/** El estado de un servicio con el dato que lo decidió: «Vencido 1.770 km tarde». */
+/**
+ * El estado de un servicio: con `detail`, solo el dato («1.770 km tarde») y el estado al
+ * pasar encima; sin él, la palabra. Compacto, el ícono.
+ */
 export function ServiceStatus({
   status,
   detail,
@@ -71,18 +65,25 @@ export function ServiceStatus({
   compact?: boolean
   className?: string
 }) {
-  const { name, label } = SERVICE[status]
-  const chip = (
-    <span
-      className={cn('rb-chip', `rb-service-${name}`, compact && 'rb-chip-compact', className)}
-      aria-label={compact ? (detail ? `${label} · ${detail}` : label) : undefined}
-    >
-      <Icon name={name} size={14} title={label} />
-      {!compact && <span>{label}</span>}
-      {!compact && detail && <span className="rb-chip-detail">{detail}</span>}
-    </span>
+  const { name, label, tone } = SERVICE[status]
+  const full = detail ? `${label} · ${detail}` : label
+  if (compact)
+    return (
+      <Tooltip content={full} render={<span className={cn('inline-flex', className)} />}>
+        <Icon name={name} size={14} className={`rb-ink-${name}`} title={full} />
+      </Tooltip>
+    )
+  if (!detail)
+    return (
+      <Badge tone={tone} className={className}>
+        {label}
+      </Badge>
+    )
+  return (
+    <Tooltip content={label} render={<span className={cn('inline-flex', className)} />}>
+      <Badge tone={tone}>{detail}</Badge>
+    </Tooltip>
   )
-  return compact ? <Tooltip content={detail ? `${label} · ${detail}` : label}>{chip}</Tooltip> : chip
 }
 
 /** Una placa, como placa. Con `href`, lleva a ese lugar. */
@@ -101,9 +102,8 @@ export function PlateChip({
 }) {
   const inner = (
     <>
-      {type && <Icon name={TYPE_ICON[type]} size={size === 'lg' ? 18 : 14} className="rb-plate-type" />}
+      {type && <Icon name={TYPE_ICON[type]} size={size === 'lg' ? 28 : 14} className="rb-plate-type" />}
       <span className="rb-plate">
-        {size === 'lg' && <span className="rb-plate-country">ECUADOR</span>}
         <span className="rb-plate-number">{plate}</span>
       </span>
     </>
@@ -181,47 +181,44 @@ export function FleetTile({
 }) {
   const vehicle = STATE[state]
   const service = SERVICE[health]
-  const noteInk = state === 'operational' || state === 'on_route' ? service.name : vehicle.name
   return (
     <Link
       to={href}
       className={cn('rb-tile', `rb-tile-${vehicle.name}`)}
-      aria-label={`${plate} · ${vehicle.label} · ${service.label}${note ? ` · ${note}` : ''}`}
+      aria-label={`${plate} · ${vehicle.label} · Servicio ${service.label.toLowerCase()}${note ? ` · ${note}` : ''}`}
     >
       <span className="rb-tile-top">
         <Icon name={TYPE_ICON[type]} size={20} className="rb-tile-type" />
         <span className="rb-tile-marks">
-          <Icon name={service.name} size={14} className={`rb-ink-${service.name}`} title={service.label} />
-          <Icon name={vehicle.name} size={14} className={`rb-ink-${vehicle.name}`} title={vehicle.label} />
+          <Tooltip content={`Servicio: ${service.label.toLowerCase()}`} render={<span className="inline-flex" />}>
+            <Icon name={service.name} size={14} className={`rb-ink-${service.name}`} title={service.label} />
+          </Tooltip>
+          <Tooltip content={`Estado: ${vehicle.label.toLowerCase()}`} render={<span className="inline-flex" />}>
+            <Icon name={vehicle.name} size={14} className={`rb-ink-${vehicle.name}`} title={vehicle.label} />
+          </Tooltip>
         </span>
       </span>
       <span className="rb-tile-plate">{plate}</span>
       <span className="rb-tile-model">{model}</span>
-      {note && <span className={cn('rb-tile-note', `rb-ink-${noteInk}`)}>{note}</span>}
+      {note && <span className="rb-tile-note">{note}</span>}
     </Link>
   )
 }
 
-/** Un incidente: su tipo con ícono, lo que pasó y su gravedad. Mecánicos en rojo, de vía en gris. */
+/** Un incidente: el nombre de su tipo y, si el vehículo tuvo que parar, su gravedad. */
 export function IncidentBadge({
   kind,
-  label,
   severity,
   className,
 }: {
   kind: IncidentKind | null
-  label?: ReactNode
   severity?: IncidentSeverity | null
   className?: string
 }) {
-  const category = isRoad(kind) ? 'via' : 'mecanico'
   return (
-    <span
-      className={cn('rb-chip', `rb-incident-${category}`, severity && `rb-severity-${severity}`, className)}
-    >
-      <Icon name={kind ?? 'mechanical'} size={14} />
-      <span>{label ?? (kind ? INCIDENT_KIND[kind] : 'Incidente')}</span>
-      {severity && <span className="rb-chip-detail">{SEVERITY[severity]}</span>}
+    <span className={cn('inline-flex flex-wrap items-center gap-1.5', className)}>
+      <Badge>{kind ? INCIDENT_KIND[kind] : 'Incidente'}</Badge>
+      {severity && severity !== 'can_continue' && <Badge tone="danger">{SEVERITY[severity]}</Badge>}
     </span>
   )
 }

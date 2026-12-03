@@ -7,14 +7,15 @@ const variants = {
   success: 'success',
   warning: 'warning',
   danger: 'error',
+  info: 'info',
   neutral: 'neutral',
 } as const
 
 export type Tone = keyof typeof variants
 
-export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
+export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
   return (
-    <KumoBadge variant={variants[tone]} appearance="dot">
+    <KumoBadge variant={variants[tone]} appearance="dot" className={className}>
       {children}
     </KumoBadge>
   )

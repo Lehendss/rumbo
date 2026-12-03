@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import { useCanManageFleet } from '../auth/context'
 import type { MaintenanceKind, MaintenancePlan, MaintenanceRecord, Vehicle } from '../api/types'
+import { Pagination } from '../components/Pagination'
 import { ConfirmDialog } from '../components/ConfirmButton'
 import { MaintenanceStatusBadge } from '../components/MaintenanceStatusBadge'
 import { NextDue } from '../components/NextDue'
@@ -277,7 +278,11 @@ function RecordForm({ vehicle, plan, onDone }: { vehicle: Vehicle; plan: Mainten
   )
 }
 
+// El historial se lee de cinco en cinco: lo reciente primero.
+const HISTORY_PAGE = 5
+
 function RecordHistory({ vehicleId }: { vehicleId: number }) {
+  const [page, setPage] = useState(1)
   const records = useQuery({
     queryKey: ['maintenance', 'records', vehicleId],
     queryFn: () => api<MaintenanceRecord[]>(`/maintenance/vehicles/${vehicleId}/records`),
@@ -299,7 +304,7 @@ function RecordHistory({ vehicleId }: { vehicleId: number }) {
         <TableBody>
           {records.isPending && <LoadingRow colSpan={6} />}
           {records.data?.length === 0 && <EmptyRow colSpan={6}>Sin mantenimientos registrados.</EmptyRow>}
-          {records.data?.map((record) => (
+          {records.data?.slice((page - 1) * HISTORY_PAGE, page * HISTORY_PAGE).map((record) => (
             <Tr key={record.id}>
               <Td>{formatDate(record.performed_on)}</Td>
               <Td>{record.kind_label}</Td>
@@ -311,6 +316,10 @@ function RecordHistory({ vehicleId }: { vehicleId: number }) {
           ))}
         </TableBody>
       </Table>
+      <Pagination
+        data={records.data && { items: [], total: records.data.length, page, page_size: HISTORY_PAGE }}
+        onChange={setPage}
+      />
     </div>
   )
 }

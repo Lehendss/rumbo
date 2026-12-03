@@ -5,7 +5,7 @@ import type { Assignment, OdometerReading, TimelineItem, Vehicle } from '../api/
 import { useCanManageFleet } from '../auth/context'
 import { DescriptionItem, DescriptionList } from '../components/DescriptionList'
 import { Button, Card, ErrorMessage, Input, Link, Muted } from '../components/ui'
-import { INCIDENT_STATUS, incidentLabel } from '../lib/fleet'
+import { INCIDENT_KIND, INCIDENT_STATUS } from '../lib/fleet'
 import { formatDate, formatDateTime, formatKm, formatMoney } from '../lib/format'
 import { odometerSourceLabels } from '../lib/labels'
 import { invalidateFleet, useVehicleOverview } from '../lib/queries'
@@ -31,13 +31,13 @@ export function VehicleSummaryTab() {
           icon="viajes"
           label="Recorrido en 12 meses"
           value={year ? formatKm(year.km) : '—'}
-          note={year?.since_km != null && year.since_at ? `Desde ${formatKm(year.since_km)} el ${formatDate(year.since_at)}` : undefined}
+          note={year?.since_at ? `Desde el ${formatDate(year.since_at)}` : undefined}
         />
         <Figure
           icon="costo"
           label="Costo por km"
           value={year?.cost_per_km_usd ? perKm.format(Number(year.cost_per_km_usd)) : '—'}
-          note={year ? `${formatMoney(year.cost_usd)} de mantenimiento en 12 meses` : undefined}
+          note={year ? `${formatMoney(year.cost_usd)} en 12 meses` : undefined}
         />
       </div>
 
@@ -50,7 +50,7 @@ export function VehicleSummaryTab() {
             ))}
           </div>
         </Card>
-        <Card title="Lo que le ha pasado">
+        <Card title="Historial">
           {overview.data && overview.data.timeline.length === 0 && <Muted>Nada registrado todavía.</Muted>}
           <ol className="divide-y divide-kumo-hairline">
             {overview.data?.timeline.map((item) => (
@@ -95,51 +95,45 @@ function Figure({ icon, label, value, note }: { icon: IconName; label: string; v
   )
 }
 
-const ORDER_STATUS: Record<string, string> = { open: 'abierta', in_progress: 'en curso' }
 
+/** Una línea por cosa: qué fue, una cifra y la fecha. */
 function TimelineRow({ item }: { item: TimelineItem }) {
   let icon: IconName
   let title: ReactNode
-  let detail: ReactNode
+  let figure: ReactNode = null
   if (item.type === 'order') {
     const { order } = item
     icon = 'orden-de-trabajo'
-    title = (
-      <Link href={`/ordenes/${order.id}`}>
-        {order.code} {ORDER_STATUS[order.status] ?? ''} · {order.description}
-      </Link>
-    )
-    detail = [order.priority === 'high' ? 'Prioridad alta' : null, order.assignee_name ?? 'Sin mecánico'].filter(Boolean).join(' · ')
+    title = <Link href={`/ordenes/${order.id}`}>{order.code}</Link>
+    figure = order.description
   } else if (item.type === 'incident') {
     const { incident } = item
     icon = incident.incident_kind ?? 'incidente'
     title = (
-      <Link href={`/incidentes?id=${incident.id}`}>{incidentLabel(incident.incident_kind, incident.detail)}</Link>
+      <Link href={`/incidentes?id=${incident.id}`}>
+        {incident.incident_kind ? INCIDENT_KIND[incident.incident_kind] : 'Incidente'}
+      </Link>
     )
-    detail = [incident.place, incident.status ? INCIDENT_STATUS[incident.status].label : null].filter(Boolean).join(' · ')
+    figure = incident.status ? INCIDENT_STATUS[incident.status].label : null
   } else if (item.type === 'trip') {
     const { trip } = item
     icon = 'viajes'
-    title = `${trip.open ? 'En ruta' : 'Último viaje'} · ${trip.origin} → ${trip.destination}`
-    detail = [trip.km !== null ? formatKm(trip.km) : null, trip.driver_name].filter(Boolean).join(' · ')
+    title = `${trip.origin} → ${trip.destination}`
+    figure = trip.km !== null ? formatKm(trip.km) : 'En ruta'
   } else {
     const { record } = item
     icon = 'mantenimiento'
     title = record.kind_label
-    detail = `${record.shop} · ${formatKm(record.odometer_km)} · ${formatMoney(record.cost_usd)}`
+    figure = formatMoney(record.cost_usd)
   }
   return (
-    <li className="flex gap-3 py-3 first:pt-0 last:pb-0">
-      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-kumo-recessed text-kumo-subtle">
-        <Icon name={icon} size={14} />
+    <li className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+      <Icon name={icon} size={16} className="shrink-0 text-kumo-subtle" />
+      <span className="min-w-0 flex-1 truncate">
+        <span className="text-kumo-strong">{title}</span>
+        {figure && <span className="text-kumo-subtle"> · {figure}</span>}
       </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex justify-between gap-3">
-          <span className="font-medium text-kumo-strong">{title}</span>
-          <span className="shrink-0 text-xs text-kumo-subtle">{formatDate(item.date).slice(0, 5)}</span>
-        </div>
-        <p className="text-sm text-kumo-subtle">{detail}</p>
-      </div>
+      <span className="shrink-0 text-sm text-kumo-subtle">{formatDate(item.date)}</span>
     </li>
   )
 }

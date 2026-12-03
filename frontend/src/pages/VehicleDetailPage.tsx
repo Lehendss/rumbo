@@ -9,12 +9,12 @@ import { ReportIncidentDialog } from '../components/ReportIncidentDialog'
 import { Tabs } from '../components/Tabs'
 import { useBreadcrumbs } from '../components/useBreadcrumbs'
 import { Button, ErrorMessage, LinkButton, Loading } from '../components/ui'
-import { incidentLabel } from '../lib/fleet'
+import { INCIDENT_KIND } from '../lib/fleet'
 import { formatDate, formatDays, formatTime } from '../lib/format'
 import { vehicleTypeLabels } from '../lib/labels'
 import { useVehicleOverview } from '../lib/queries'
 import { useNow } from '../lib/useLive'
-import { Icon, IncidentBadge, PlateChip, VehicleState } from '../rumbo/components'
+import { Icon, PlateChip, VehicleState } from '../rumbo/components'
 
 export function VehicleDetailPage() {
   const vehicleId = Number(useParams().id)
@@ -47,7 +47,7 @@ export function VehicleDetailPage() {
               {v.make} {v.model} · {v.year}
             </p>
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-kumo-subtle">
-              {fleet && <VehicleState state={fleet.state} size="md" />}
+              {fleet && <VehicleState state={fleet.state} />}
               <span>
                 {vehicleTypeLabels[v.type]} · {v.base}
                 {fleet?.driver && ` · ${fleet.driver.name}`}
@@ -97,7 +97,6 @@ export function VehicleDetailPage() {
 function StateBanner({ vehicle }: { vehicle: FleetVehicle }) {
   const now = useNow(60_000)
   const order = vehicle.work_order
-  const others = vehicle.overdue_services
   if (vehicle.state === 'stopped' && vehicle.incident && vehicle.incident.severity !== 'can_continue') {
     const incident = vehicle.incident
     return (
@@ -105,17 +104,8 @@ function StateBanner({ vehicle }: { vehicle: FleetVehicle }) {
         variant="error"
         className="mb-5"
         icon={<Icon name="detenido" />}
-        title={`Detenido en ${incident.place} desde las ${formatTime(incident.occurred_at)}`}
-        description={
-          <span className="mt-1 flex flex-wrap items-center gap-2">
-            <IncidentBadge
-              kind={incident.incident_kind}
-              label={incidentLabel(incident.incident_kind, incident.detail)}
-              severity={incident.severity}
-            />
-            {others.length > 0 && <span>También tiene vencido: {others.join(', ').toLowerCase()}.</span>}
-          </span>
-        }
+        title={`Detenido desde las ${formatTime(incident.occurred_at)} · ${incident.place}`}
+        description={incident.incident_kind ? INCIDENT_KIND[incident.incident_kind] : undefined}
         action={
           <LinkButton href={`/incidentes?id=${incident.id}`} variant="primary" size="sm">
             Atender
@@ -132,13 +122,8 @@ function StateBanner({ vehicle }: { vehicle: FleetVehicle }) {
         variant="alert"
         className="mb-5"
         icon={<Icon name="en-taller" />}
-        title={`En el taller desde el ${formatDate(since).slice(0, 5)} · ${order.code} ${order.description}`}
-        description={
-          <>
-            {order.assignee_name ? `${order.assignee_name} lleva ${formatDays(days)} en ella.` : 'Sin mecánico asignado.'}
-            {others.length > 0 && ` También tiene vencido: ${others.join(', ').toLowerCase()}.`}
-          </>
-        }
+        title={`En el taller desde el ${formatDate(since)} · ${order.code}`}
+        description={order.assignee_name ? `${order.assignee_name} · ${formatDays(days)}` : 'Sin mecánico'}
         action={<LinkButton href={`/ordenes/${order.id}`} size="sm">{`Ver ${order.code}`}</LinkButton>}
       />
     )

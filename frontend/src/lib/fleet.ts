@@ -11,23 +11,24 @@ import type {
   ServiceView,
   VehicleType,
 } from '../api/types'
+import type { Tone } from '../components/Badge'
 import type { IconName } from '../rumbo/icons'
 import { formatKm } from './format'
 
 /** El estado del vehículo como lo dibuja Rumbo: su concepto (ícono y color) y su palabra. */
-export const STATE: Record<FleetState, { name: RumboState; label: string; plural: string }> = {
-  stopped: { name: 'detenido', label: 'Detenido', plural: 'Detenidos' },
-  in_shop: { name: 'en-taller', label: 'En taller', plural: 'En taller' },
-  on_route: { name: 'en-ruta', label: 'En ruta', plural: 'En ruta' },
-  operational: { name: 'operativo', label: 'Operativo', plural: 'Operativos' },
-  retired: { name: 'baja', label: 'Dado de baja', plural: 'Dados de baja' },
+export const STATE: Record<FleetState, { name: RumboState; label: string; plural: string; tone: Tone }> = {
+  stopped: { name: 'detenido', label: 'Detenido', plural: 'Detenidos', tone: 'danger' },
+  in_shop: { name: 'en-taller', label: 'En taller', plural: 'En taller', tone: 'warning' },
+  on_route: { name: 'en-ruta', label: 'En ruta', plural: 'En ruta', tone: 'info' },
+  operational: { name: 'operativo', label: 'Operativo', plural: 'Operativos', tone: 'success' },
+  retired: { name: 'baja', label: 'Dado de baja', plural: 'Dados de baja', tone: 'neutral' },
 }
 export type RumboState = 'detenido' | 'en-taller' | 'en-ruta' | 'operativo' | 'baja'
 
-export const SERVICE: Record<MaintenanceStatus, { name: RumboService; label: string }> = {
-  overdue: { name: 'vencido', label: 'Vencido' },
-  due_soon: { name: 'por-vencer', label: 'Por vencer' },
-  ok: { name: 'al-dia', label: 'Al día' },
+export const SERVICE: Record<MaintenanceStatus, { name: RumboService; label: string; tone: Tone }> = {
+  overdue: { name: 'vencido', label: 'Vencido', tone: 'danger' },
+  due_soon: { name: 'por-vencer', label: 'Por vencer', tone: 'warning' },
+  ok: { name: 'al-dia', label: 'Al día', tone: 'success' },
 }
 export type RumboService = 'vencido' | 'por-vencer' | 'al-dia'
 
@@ -76,8 +77,8 @@ export function serviceDetail(service: ServiceView): string {
 export function tileNote(vehicle: FleetVehicle): string | undefined {
   switch (vehicle.state) {
     case 'stopped':
-      return vehicle.incident && vehicle.incident.severity !== 'can_continue'
-        ? incidentLabel(vehicle.incident.incident_kind, vehicle.incident.detail)
+      return vehicle.incident && vehicle.incident.severity !== 'can_continue' && vehicle.incident.incident_kind
+        ? INCIDENT_KIND[vehicle.incident.incident_kind]
         : 'Fuera de servicio'
     case 'in_shop':
       return vehicle.work_order?.code ?? 'En taller'
@@ -99,13 +100,13 @@ export function tileNote(vehicle: FleetVehicle): string | undefined {
 export const INCIDENT_KIND: Record<IncidentKind, string> = {
   mechanical: 'Frenos o motor',
   tire: 'Llanta',
-  overheating: 'Temperatura',
-  electrical: 'Eléctrico',
+  overheating: 'Sobrecalentamiento',
+  electrical: 'Falla eléctrica',
   road_blocked: 'Vía bloqueada',
   roadworks: 'Control u obra',
   weather: 'Clima',
   no_signal: 'Sin señal GPS',
-  long_stop: 'Otra parada',
+  long_stop: 'Parada larga',
 }
 
 export const MECHANICAL_KINDS: IncidentKind[] = ['mechanical', 'tire', 'overheating', 'electrical']
@@ -132,16 +133,6 @@ export const SOURCE: Record<IncidentSource, string> = {
   mechanic: 'Mecánico',
   manager: 'Jefe de flota',
   gps: 'GPS',
-}
-
-/**
- * El nombre corto de un incidente: lo que dijo quien lo reportó, hasta la primera coma
- * o punto («Frenos sobrecalentados»); sin texto, el nombre del tipo.
- */
-export function incidentLabel(kind: IncidentKind | null, detail: string): string {
-  const short = detail.split(/[,.]/)[0]?.trim()
-  if (short) return short
-  return kind ? INCIDENT_KIND[kind] : 'Incidente'
 }
 
 /** «35 min», «1 h 10 min», «2 h». */

@@ -14,7 +14,7 @@ import { SimulationControl } from '../components/SimulationControl'
 import { EmptyRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
 import { ErrorMessage, Link, Loading, Muted, SectionTitle } from '../components/ui'
 import { formatAgo, formatKm, formatTime, formatWeight } from '../lib/format'
-import { incidentLabel, isRoad, SOURCE } from '../lib/fleet'
+import { isRoad } from '../lib/fleet'
 import { useVehicleOverview } from '../lib/queries'
 import { Icon, IncidentBadge, PlateChip, WearBar } from '../rumbo/components'
 import { heading, lens, orientRoad } from '../lib/liveMap'
@@ -306,19 +306,12 @@ function TripPanel({
       </div>
 
       {pending && (
-        <div className="space-y-2 rounded-lg bg-kumo-danger-tint p-4">
-          <IncidentBadge
-            kind={pending.incident_kind}
-            label={incidentLabel(pending.incident_kind, pending.detail)}
-            severity={pending.severity}
-            className="whitespace-normal"
-          />
-          <p className="font-semibold text-kumo-strong">
-            {pending.severity === 'can_continue' ? 'Sigue' : 'Detenido'} cerca de {pending.place}
-          </p>
-          <p className="text-sm text-kumo-default">
-            {incident.data?.source ? `Lo reportó ${SOURCE[incident.data.source].toLowerCase()}` : 'Reportado'} a las{' '}
-            {formatTime(pending.occurred_at)}: {pending.detail}. Hace {formatAgo(pending.occurred_at, now).replace('hace ', '')}.
+        <div className="space-y-2 rounded-lg bg-kumo-recessed p-4">
+          <IncidentBadge kind={pending.incident_kind} severity={pending.severity} />
+          <p className="text-kumo-strong">{pending.detail}</p>
+          <p className="text-sm text-kumo-subtle">
+            {pending.place} · {formatTime(pending.occurred_at)}
+            {incident.data?.reported_by && ` · ${incident.data.reported_by}`}
           </p>
         </div>
       )}
@@ -337,7 +330,7 @@ function TripPanel({
 
       {worst.length > 0 && (
         <section className="space-y-3">
-          <h3 className="font-semibold text-kumo-strong">Su mantenimiento</h3>
+          <h3 className="font-semibold text-kumo-strong">Mantenimiento</h3>
           {worst.map((service) => (
             <WearBar key={service.plan_id} service={service} compact icon={service.kind === 'tires' ? 'llanta' : 'desgaste'} />
           ))}

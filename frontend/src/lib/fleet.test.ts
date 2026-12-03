@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { FleetVehicle, ServiceView } from '../api/types'
-import { formatDuration, incidentLabel, serviceDetail, tileNote, wearRatio } from './fleet'
+import { formatDuration, serviceDetail, tileNote, wearRatio } from './fleet'
 
 function service(fields: Partial<ServiceView>): ServiceView {
   return {
@@ -81,7 +81,7 @@ describe('tileNote', () => {
       detail: 'Frenos sobrecalentados, olor a quemado',
       occurred_at: '2026-12-03T07:41:00Z',
     }
-    expect(tileNote(vehicle({ state: 'stopped', incident }))).toBe('Frenos sobrecalentados')
+    expect(tileNote(vehicle({ state: 'stopped', incident }))).toBe('Sobrecalentamiento')
     expect(tileNote(vehicle({ state: 'stopped' }))).toBe('Fuera de servicio')
   })
   test('in the shop: its order; on route: where it goes', () => {
@@ -106,11 +106,6 @@ describe('tileNote', () => {
     )
     expect(tileNote(vehicle({ worst_service: service({}) }))).toBeUndefined()
   })
-})
-
-test('incidentLabel takes the words before the first comma', () => {
-  expect(incidentLabel('tire', 'Llanta ponchada, cambiada en la vía')).toBe('Llanta ponchada')
-  expect(incidentLabel('weather', '')).toBe('Clima')
 })
 
 test('formatDuration', () => {

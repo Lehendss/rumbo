@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import type { Incident, IncidentDetail, Mechanic } from '../api/types'
-import { incidentLabel } from '../lib/fleet'
 import { invalidateFleet } from '../lib/queries'
 import { Icon } from '../rumbo/components'
 import { ErrorMessage, Input, Select } from './ui'
@@ -25,9 +24,8 @@ export function IncidentDecision({
   const queryClient = useQueryClient()
   const hasOrders = incident.open_orders.length > 0
   const [choice, setChoice] = useState<Choice>('create')
-  // El nombre corto del incidente («Frenos sobrecalentados»); lo que dijo quien lo
-  // reportó queda en el incidente, que la orden enlaza.
-  const [description, setDescription] = useState(incidentLabel(incident.incident_kind, incident.detail).slice(0, 500))
+  // La orden lleva lo que dijo quien lo reportó.
+  const [description, setDescription] = useState(incident.detail.slice(0, 500))
   const [planId, setPlanId] = useState('')
   const [assigneeId, setAssigneeId] = useState('')
   const [orderId, setOrderId] = useState(hasOrders ? String(incident.open_orders[0]?.id) : '')

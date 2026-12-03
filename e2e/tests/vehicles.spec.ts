@@ -95,7 +95,7 @@ test("shows the maintenance plans and registers a service", async ({ page, fleet
   await expect(row).toContainText("Frenos");
   await expect(row).toContainText("10.500 km");
   await expect(row).toContainText("120,50");
-  await expect(row).toContainText(/\d{2}\/\d{2}\/\d{4}/);
+  await expect(row).toContainText(/\d{2} [a-z]{3} \d{4}/);
   await expect(page.getByRole("heading", { name: "Registrar mantenimiento: Frenos" })).toHaveCount(0);
 });
 

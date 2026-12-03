@@ -4,9 +4,10 @@ import type { ReactNode } from 'react'
 import { api } from '../api/client'
 import type { Dashboard, FleetState } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
+import { Badge } from '../components/Badge'
 import { Card, ErrorMessage, Link, LinkButton, Loading, Muted } from '../components/ui'
-import { incidentLabel, SERVICE, serviceDetail, SEVERITY, STATE } from '../lib/fleet'
-import { formatDate, formatDays, formatTime } from '../lib/format'
+import { serviceDetail, STATE } from '../lib/fleet'
+import { formatDays, formatTime } from '../lib/format'
 import { useNow } from '../lib/useLive'
 import { Icon, IncidentBadge, PlateChip, ServiceStatus, VehicleState } from '../rumbo/components'
 import type { IconName } from '../rumbo/icons'
@@ -137,33 +138,25 @@ function Figures({ data }: { data: Dashboard }) {
   const change = previous > 0 ? Math.round((usd / previous - 1) * 100) : null
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <Figure
-        icon="operativo"
-        label="Disponibles"
-        value={fleet.available}
-        unit={`de ${fleet.total}`}
-        note={`${fleet.by_state.on_route} en ruta ahora`}
-      />
+      <Figure icon="operativo" label="Disponibles" value={fleet.available} unit={`de ${fleet.total}`} />
       <Figure
         icon="vencido"
         label="Servicios vencidos"
         value={overdue.plans}
         unit={`en ${overdue.vehicles} ${overdue.vehicles === 1 ? 'vehículo' : 'vehículos'}`}
-        note={overdue.top_kinds.map((k) => `${k.label} ${k.count}`).join(' · ') || undefined}
       />
       <Figure
         icon="orden-de-trabajo"
         label="Órdenes abiertas"
         value={orders.open}
-        unit={orders.average_days !== null ? `${orders.average_days.toLocaleString('es-EC')} días en promedio` : undefined}
-        note={orders.unassigned.length > 0 ? `${orders.unassigned.length} sin mecánico` : undefined}
+        unit={orders.unassigned.length > 0 ? `${orders.unassigned.length} sin mecánico` : undefined}
       />
       <Figure
         icon="costo"
         label={`Gasto de ${monthName.format(new Date(`${spend.month}-15`))}`}
         value={wholeDollars.format(usd)}
         unit={change !== null ? `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change)}%` : undefined}
-        note={`frente a ${monthName.format(new Date(`${spend.previous_month}-15`))} (${wholeDollars.format(previous)})`}
+        note={`${capitalize(monthName.format(new Date(`${spend.previous_month}-15`)))}: ${wholeDollars.format(previous)}`}
       />
     </div>
   )
@@ -186,83 +179,50 @@ function ToDecide({ data }: { data: Dashboard }) {
     <Section title="Por decidir" aside={count > 0 ? <Muted>{count}</Muted> : undefined}>
       {count === 0 && <Muted>Nada por atender.</Muted>}
       <ul className="divide-y divide-kumo-hairline">
-        {incidents.map((incident, i) => {
-          // Un solo botón principal: el del incidente más grave, que va primero.
-          const primary = i === 0
-          const worst = incident.worst_service
-          return (
-            <Row
-              key={`i${incident.id}`}
-              lead={
-                <>
-                  <IncidentBadge
-                    kind={incident.incident_kind}
-                    label={incidentLabel(incident.incident_kind, incident.detail)}
-                    className="max-w-full rounded-md whitespace-normal"
-                  />
-                  {incident.severity && (
-                    <span
-                      className={cn(
-                        'mt-1 block text-xs',
-                        incident.severity === 'can_continue' ? 'text-kumo-subtle' : 'font-medium text-kumo-danger',
-                      )}
-                    >
-                      {SEVERITY[incident.severity]}
-                    </span>
-                  )}
-                </>
-              }
-              action={
-                <LinkButton href={`/incidentes?id=${incident.id}`} size="sm" variant={primary ? 'primary' : 'secondary'}>
-                  Atender
-                </LinkButton>
-              }
-            >
-              <p className="flex flex-wrap items-center gap-2">
-                <PlateChip plate={incident.vehicle.plate} type={incident.vehicle.type} size="sm" href={`/vehiculos/${incident.vehicle.id}`} />
-                <span>
-                  {incident.place} · {formatTime(incident.occurred_at)}
-                </span>
-              </p>
-              {worst && worst.status !== 'ok' && (
-                <p className="mt-1 text-sm text-kumo-subtle">
-                  {worst.kind_label}: {SERVICE[worst.status].label.toLowerCase()}, {serviceDetail(worst)}
-                </p>
-              )}
-            </Row>
-          )
-        })}
+        {incidents.map((incident, i) => (
+          <Row
+            key={`i${incident.id}`}
+            lead={<IncidentBadge kind={incident.incident_kind} severity={incident.severity} />}
+            action={
+              // Un solo botón principal: el del incidente más grave, que va primero.
+              <LinkButton href={`/incidentes?id=${incident.id}`} size="sm" variant={i === 0 ? 'primary' : 'secondary'}>
+                Atender
+              </LinkButton>
+            }
+          >
+            <p className="flex flex-wrap items-center gap-2">
+              <PlateChip plate={incident.vehicle.plate} type={incident.vehicle.type} size="sm" href={`/vehiculos/${incident.vehicle.id}`} />
+              <span className="text-kumo-subtle">
+                {incident.place} · {formatTime(incident.occurred_at)}
+              </span>
+            </p>
+          </Row>
+        ))}
         {licenses.map((license) => (
           <Row
             key={`l${license.driver_id}`}
             lead={
-              <ServiceStatus
-                status={license.days_left < 0 ? 'overdue' : 'due_soon'}
-                detail={license.days_left < 0 ? `hace ${formatDays(-license.days_left)}` : `en ${formatDays(license.days_left)}`}
-              />
+              <Badge tone={license.days_left < 0 ? 'danger' : 'warning'}>
+                {license.days_left < 0 ? 'Licencia vencida' : `Licencia vence en ${formatDays(license.days_left)}`}
+              </Badge>
             }
             action={
-              <LinkButton href={`/conductores/${license.driver_id}`} size="sm" icon={<Icon name="conductor" />}>
+              <LinkButton href={`/conductores/${license.driver_id}`} size="sm">
                 Ver conductor
               </LinkButton>
             }
           >
-            <p>
-              Licencia de <strong className="text-kumo-strong">{license.name}</strong> (tipo {license.license_type}){' '}
-              {license.days_left < 0 ? 'venció' : 'vence'} el {formatDate(license.expires_on).slice(0, 5)}
+            <p className="flex flex-wrap items-center gap-2">
+              <span className="text-kumo-strong">{license.name}</span>
               {license.vehicle && (
-                <>
-                  {' · '}maneja{' '}
-                  <PlateChip plate={license.vehicle.plate} size="sm" href={`/vehiculos/${license.vehicle.id}`} />
-                </>
+                <PlateChip plate={license.vehicle.plate} size="sm" href={`/vehiculos/${license.vehicle.id}`} />
               )}
             </p>
           </Row>
         ))}
         {unassigned.length > 0 && (
-          <Row lead={<Icon name="asignar" size={18} className="text-kumo-subtle" />}>
+          <Row lead={<Badge>Sin mecánico</Badge>}>
             <p>
-              {unassigned.length} {unassigned.length === 1 ? 'orden sin mecánico' : 'órdenes sin mecánico'}:{' '}
               {unassigned.map((order, i) => (
                 <span key={order.id}>
                   {i > 0 && ' · '}
@@ -334,7 +294,7 @@ function InShop({ data }: { data: Dashboard }) {
     <Section title="En el taller">
       {data.in_shop.length === 0 && <Muted>Ningún vehículo en el taller.</Muted>}
       <ul className="divide-y divide-kumo-hairline">
-        {data.in_shop.map(({ vehicle, work_order: order, days, overdue_services: others }) => (
+        {data.in_shop.map(({ vehicle, work_order: order, days }) => (
           <li key={vehicle.id} className="py-3 first:pt-0 last:pb-0">
             <div className="flex items-center justify-between gap-2">
               <PlateChip plate={vehicle.plate} type={vehicle.type} size="sm" href={`/vehiculos/${vehicle.id}`} />
@@ -354,11 +314,7 @@ function InShop({ data }: { data: Dashboard }) {
                 <Muted>Sin orden de trabajo</Muted>
               )}
             </p>
-            <p className="text-sm text-kumo-subtle">
-              {[order?.assignee_name ?? (order ? 'Sin mecánico' : null), others.length ? `también tiene vencido: ${others.join(', ').toLowerCase()}` : null]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
+            {order && <p className="text-sm text-kumo-subtle">{order.assignee_name ?? 'Sin mecánico'}</p>}
           </li>
         ))}
       </ul>
