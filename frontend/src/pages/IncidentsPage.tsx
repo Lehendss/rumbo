@@ -9,7 +9,9 @@ import { IncidentDecision } from '../components/IncidentDecision'
 import { ReportIncidentDialog } from '../components/ReportIncidentDialog'
 import { Segmented } from '../components/Segmented'
 import { Button, ErrorMessage, LinkButton, Loading, Muted } from '../components/ui'
-import { formatDuration, INCIDENT_STATUS, isRoad, SOURCE } from '../lib/fleet'
+import { formatDuration, INCIDENT_KIND, INCIDENT_STATUS, isRoad, SOURCE } from '../lib/fleet'
+import { byText, sortRows, sortState, type Comparators } from '../lib/sort'
+import { SortButton } from '../components/Table'
 import { formatAgo, formatDate, formatTime } from '../lib/format'
 import { useNow } from '../lib/useLive'
 import { useUrlState } from '../lib/useUrlState'
@@ -23,6 +25,20 @@ const ORDER_STATUS: Record<string, string> = {
 }
 
 /** «Hoy 06:52», «29 nov 2026 10:05». */
+const STATUS_RANK = { pending: 0, ordered: 1, closed: 2 } as const
+
+const INCIDENT_SORTS: Comparators<Incident> = {
+  incidente: (a, b) =>
+    byText(
+      a.incident_kind ? INCIDENT_KIND[a.incident_kind] : '',
+      b.incident_kind ? INCIDENT_KIND[b.incident_kind] : '',
+    ),
+  vehiculo: (a, b) => byText(a.vehicle.plate, b.vehicle.plate),
+  cuando: (a, b) => a.occurred_at.localeCompare(b.occurred_at) || a.id - b.id,
+  // Lo pendiente primero.
+  estado: (a, b) => STATUS_RANK[a.status ?? 'closed'] - STATUS_RANK[b.status ?? 'closed'],
+}
+
 function when(iso: string, now: Date): string {
   const sameDay = formatDate(iso) === formatDate(now.toISOString())
   return `${sameDay ? 'Hoy' : formatDate(iso)}, ${formatTime(iso)}`
@@ -34,7 +50,7 @@ function whereOf(incident: Incident): string {
 
 export function IncidentsPage() {
   const canManage = useCanManageFleet()
-  const [params, setParam] = useUrlState(['estado', 'tipo', 'id'] as const)
+  const [params, setParam] = useUrlState(['estado', 'tipo', 'id', 'orden'] as const)
   const [reporting, setReporting] = useState(false)
   const now = useNow(60_000)
   const list = useQuery({
@@ -81,17 +97,40 @@ export function IncidentsPage() {
       <ErrorMessage error={list.error} />
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <LayerCard className="overflow-hidden">
-          {!list.data && <div className="p-5"><Loading /></div>}
+          {!list.data && (
+            <div className="p-5">
+              <Loading />
+            </div>
+          )}
           {list.data?.items.length === 0 && <p className="p-5 text-kumo-subtle">Ningún incidente.</p>}
           {list.data && list.data.items.length > 0 && (
             <div role="list" aria-label="Incidentes">
-              <div className="hidden grid-cols-[minmax(0,1.6fr)_120px_minmax(0,1.2fr)_130px] gap-4 border-b border-kumo-line bg-kumo-elevated px-4 py-2 text-sm text-kumo-subtle md:grid">
-                <span>Incidente</span>
-                <span>Vehículo</span>
-                <span>Dónde y cuándo</span>
-                <span>Estado</span>
+              <div
+                role="row"
+                className="hidden grid-cols-[minmax(0,1.6fr)_120px_minmax(0,1.2fr)_130px] gap-4 border-b border-kumo-line bg-kumo-elevated px-4 py-2 text-sm text-kumo-subtle md:grid"
+              >
+                {[
+                  ['incidente', 'Incidente'],
+                  ['vehiculo', 'Vehículo'],
+                  ['cuando', 'Dónde y cuándo'],
+                  ['estado', 'Estado'],
+                ].map(([column = '', label = '']) => (
+                  <span
+                    key={column}
+                    role="columnheader"
+                    aria-sort={sortState(column, params.orden, '-cuando').ariaSort}
+                  >
+                    <SortButton
+                      column={column}
+                      label={label}
+                      sort={params.orden}
+                      defaultSort="-cuando"
+                      onSort={(value) => setParam('orden', value)}
+                    />
+                  </span>
+                ))}
               </div>
-              {list.data.items.map((incident) => (
+              {sortRows(list.data.items, params.orden, INCIDENT_SORTS).map((incident) => (
                 <IncidentRow
                   key={incident.id}
                   incident={incident}
@@ -202,7 +241,12 @@ function IncidentPanel({ id, canManage, now }: { id: number; canManage: boolean;
 
       <dl className="grid grid-cols-[100px_1fr] gap-x-3 gap-y-2 text-sm">
         <Field label="Vehículo">
-          <PlateChip plate={incident.vehicle.plate} type={incident.vehicle.type} size="sm" href={`/vehiculos/${incident.vehicle.id}`} />{' '}
+          <PlateChip
+            plate={incident.vehicle.plate}
+            type={incident.vehicle.type}
+            size="sm"
+            href={`/vehiculos/${incident.vehicle.id}`}
+          />{' '}
           {incident.vehicle.make} {incident.vehicle.model} {incident.vehicle.year}
         </Field>
         <Field label="Dónde">{whereOf(incident)}</Field>
@@ -210,21 +254,26 @@ function IncidentPanel({ id, canManage, now }: { id: number; canManage: boolean;
           {when(incident.occurred_at, now)}
           {incident.stopped_minutes !== null && ` · ${formatDuration(incident.stopped_minutes)} detenido`}
         </Field>
-        <Field label="Reportó">
-          {incident.reported_by || (incident.source ? SOURCE[incident.source] : '—')}
-        </Field>
+        <Field label="Reportó">{incident.reported_by || (incident.source ? SOURCE[incident.source] : '—')}</Field>
       </dl>
 
       {mechanical && wear.length > 0 && (
         <div className="space-y-3 rounded-lg bg-kumo-recessed p-4">
           <p className="text-xs font-medium text-kumo-subtle">Mantenimiento</p>
           {wear.map((service) => (
-            <WearBar key={service.plan_id} service={service} compact icon={service.kind === 'tires' ? 'llanta' : 'desgaste'} />
+            <WearBar
+              key={service.plan_id}
+              service={service}
+              compact
+              icon={service.kind === 'tires' ? 'llanta' : 'desgaste'}
+            />
           ))}
         </div>
       )}
 
-      {incident.status === 'pending' && mechanical && canManage && <IncidentDecision key={incident.id} incident={incident} />}
+      {incident.status === 'pending' && mechanical && canManage && (
+        <IncidentDecision key={incident.id} incident={incident} />
+      )}
       {incident.status === 'pending' && !mechanical && (
         <Muted>{incident.cleared_at ? 'Despejado' : 'Sigue en la vía'}</Muted>
       )}

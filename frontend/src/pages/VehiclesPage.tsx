@@ -3,10 +3,10 @@ import { PageTitle } from '../components/PageHeader'
 import type { FleetState, FleetVehicle } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { Segmented } from '../components/Segmented'
-import { EmptyRow, SortableTh, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
+import { EmptyRow, SortableTh, Table, TableBody, TableHead, Td, Tr } from '../components/Table'
 import { ErrorMessage, LinkButton, Loading, SearchInput } from '../components/ui'
 import { formatKm } from '../lib/format'
-import { serviceDetail, STATE, tileNote } from '../lib/fleet'
+import { serviceDetail, STATE, tileNote, wearRatio } from '../lib/fleet'
 import { bases } from '../lib/labels'
 import { useFleet } from '../lib/queries'
 import { useUrlState } from '../lib/useUrlState'
@@ -21,6 +21,21 @@ const SORTS: Record<string, (a: FleetVehicle, b: FleetVehicle) => number> = {
   km: (a, b) => a.odometer_km - b.odometer_km,
   conductor: (a, b) => (a.driver?.name ?? '~').localeCompare(b.driver?.name ?? '~'),
   sede: (a, b) => a.base.localeCompare(b.base),
+  // Como la flota: detenidos, en taller, en ruta, operativos, de baja; dentro, lo más atrasado.
+  estado: (a, b) => STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state) || worstRank(a) - worstRank(b),
+  // Lo más atrasado primero; sin servicios, al final.
+  servicio: (a, b) => worstRank(a) - worstRank(b),
+}
+
+const STATE_ORDER: FleetState[] = ['stopped', 'in_shop', 'on_route', 'operational', 'retired']
+
+const SERVICE_RANK = { overdue: 0, due_soon: 1, ok: 2 } as const
+
+/** El peor servicio como número: el estado y, dentro de él, lo más gastado de su intervalo. */
+function worstRank(vehicle: FleetVehicle): number {
+  const worst = vehicle.worst_service
+  if (!worst) return 9
+  return SERVICE_RANK[worst.status] - Math.min(wearRatio(worst), 9) / 10
 }
 
 function matches(vehicle: FleetVehicle, q: string): boolean {
@@ -190,7 +205,7 @@ function FleetTable({
   const rows = compare ? [...vehicles].sort((a, b) => (sort.startsWith('-') ? -1 : 1) * compare(a, b)) : vehicles
 
   const header = (column: string, label: string, className?: string) => (
-    <SortableTh column={column} label={label} sort={sort} onSort={onSort} className={className} />
+    <SortableTh column={column} label={label} sort={sort} defaultSort="estado" onSort={onSort} className={className} />
   )
 
   return (
@@ -198,8 +213,8 @@ function FleetTable({
       <TableHead>
         {header('placa', 'Placa')}
         {header('vehiculo', 'Vehículo')}
-        {header('', 'Estado')}
-        <Th>Peor servicio</Th>
+        {header('estado', 'Estado')}
+        {header('servicio', 'Peor servicio')}
         {header('km', 'Odómetro', 'text-right')}
         {header('conductor', 'Conductor')}
         {header('sede', 'Sede')}
@@ -220,7 +235,11 @@ function FleetTable({
             <Td className="whitespace-normal">
               {vehicle.worst_service ? (
                 <span className="flex items-center gap-2">
-                  <ServiceStatus status={vehicle.worst_service.status} detail={serviceDetail(vehicle.worst_service)} compact />
+                  <ServiceStatus
+                    status={vehicle.worst_service.status}
+                    detail={serviceDetail(vehicle.worst_service)}
+                    compact
+                  />
                   <span>
                     {vehicle.worst_service.kind_label}{' '}
                     <span className="text-kumo-subtle">· {serviceDetail(vehicle.worst_service)}</span>

@@ -1,10 +1,11 @@
-import { and, asc, count, desc, eq, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, sql, type SQL } from "drizzle-orm";
 import { Hono } from "hono";
 import type { AppEnv } from "../app.ts";
 import { FLEET_MANAGERS, requireRole, requireSession } from "../auth.ts";
-import { users, work_orders } from "../db/schema.ts";
+import { users, vehicles, work_orders } from "../db/schema.ts";
 import { fail, validate } from "../errors.ts";
 import {
+  ORDER_SORTS,
   orderListQuery,
   orderParam,
   workOrderCreate,
@@ -54,7 +55,7 @@ export function workOrderRoutes(): Hono<AppEnv> {
     const total = db.select({ n: count() }).from(work_orders).where(where).get()?.n ?? 0;
     const rows = selectOrders(db)
       .where(where)
-      .orderBy(desc(work_orders.number))
+      .orderBy(...orderOrder(query.sort, query.dir), desc(work_orders.number))
       .limit(query.page_size)
       .offset((query.page - 1) * query.page_size)
       .all();
@@ -119,4 +120,33 @@ export function workOrderRoutes(): Hono<AppEnv> {
   );
 
   return routes;
+}
+
+/** El orden que pide la lista; la más nueva desempata. Prioridad y estado, en su orden natural. */
+function orderOrder(sort: (typeof ORDER_SORTS)[number] | undefined, dir: "asc" | "desc"): SQL[] {
+  const direction = dir === "asc" ? asc : desc;
+  switch (sort) {
+    case undefined:
+      return [];
+    case "number":
+      return [direction(work_orders.number)];
+    case "plate":
+      return [direction(vehicles.plate)];
+    case "description":
+      return [direction(work_orders.description)];
+    case "priority":
+      return [direction(sql`case ${work_orders.priority} when 'high' then 0 when 'medium' then 1 else 2 end`)];
+    case "assignee":
+      return [direction(users.name)];
+    case "opened_at":
+      return [direction(work_orders.opened_at)];
+    case "total":
+      return [direction(sql`${work_orders.labor_cents} + ${work_orders.parts_cents}`)];
+    case "status":
+      return [
+        direction(
+          sql`case ${work_orders.status} when 'open' then 0 when 'in_progress' then 1 when 'completed' then 2 else 3 end`,
+        ),
+      ];
+  }
 }

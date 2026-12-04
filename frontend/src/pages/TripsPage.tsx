@@ -26,6 +26,7 @@ import {
 import { formatDuration } from '../lib/fleet'
 import { bases } from '../lib/labels'
 import { invalidateFleet } from '../lib/queries'
+import { TRIP_DEFAULT_SORT, TRIP_SORTS, apiSort } from '../lib/sort'
 import { useUrlState } from '../lib/useUrlState'
 import { Icon, IncidentBadge, PlateChip } from '../rumbo/components'
 
@@ -37,18 +38,7 @@ const PERIODS = [
   { value: 'todo', label: 'Desde el inicio', days: null },
 ]
 
-// La columna de la URL (`orden`) y la de la API.
-const SORTS: Record<string, string> = {
-  salida: 'departed_at',
-  vehiculo: 'plate',
-  conductor: 'driver',
-  ruta: 'route',
-  cliente: 'client',
-  peso: 'weight_kg',
-  llegada: 'arrived_at',
-  km: 'distance_km',
-}
-const DEFAULT_SORT = '-salida'
+const DEFAULT_SORT = TRIP_DEFAULT_SORT
 
 function daysAgo(days: number): string {
   const today = new Date(`${todayInEcuador()}T00:00:00Z`)
@@ -87,8 +77,7 @@ export function TripsPage() {
     base: params.sede,
     q: params.q,
     from: period?.days ? daysAgo(period.days) : '',
-    sort: SORTS[sort.replace(/^-/, '')] ?? 'departed_at',
-    dir: sort.startsWith('-') ? 'desc' : 'asc',
+    ...apiSort(sort, TRIP_SORTS),
     page,
     page_size: PAGE_SIZE,
   }
@@ -206,8 +195,12 @@ export function TripsPage() {
                   <Td>
                     {trip.origin} → {trip.destination}
                   </Td>
-                  <Td className="hidden max-w-44 truncate xl:table-cell">{trip.client || <span className="text-kumo-subtle">—</span>}</Td>
-                  <Td className="hidden text-right xl:table-cell">{trip.weight_kg ? formatWeight(trip.weight_kg) : '—'}</Td>
+                  <Td className="hidden max-w-44 truncate xl:table-cell">
+                    {trip.client || <span className="text-kumo-subtle">—</span>}
+                  </Td>
+                  <Td className="hidden text-right xl:table-cell">
+                    {trip.weight_kg ? formatWeight(trip.weight_kg) : '—'}
+                  </Td>
                   <Td>{trip.arrived_at ? arrival(trip) : <Badge tone="info">En ruta</Badge>}</Td>
                   <Td className="text-right">{trip.distance_km === null ? '—' : formatKm(trip.distance_km)}</Td>
                 </Tr>

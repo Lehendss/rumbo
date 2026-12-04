@@ -11,10 +11,11 @@ import { ReportIncidentDialog } from '../components/ReportIncidentDialog'
 import { LiveMap } from '../components/LiveMap'
 import { PageHeader } from '../components/PageHeader'
 import { SimulationControl } from '../components/SimulationControl'
-import { EmptyRow, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
+import { EmptyRow, SortableTh, Table, TableBody, TableHead, Td, Tr } from '../components/Table'
 import { ErrorMessage, Link, Loading, Muted, SectionTitle } from '../components/ui'
 import { formatAgo, formatKm, formatTime, formatWeight } from '../lib/format'
 import { isRoad } from '../lib/fleet'
+import { byText, sortRows, type Comparators } from '../lib/sort'
 import { useVehicleOverview } from '../lib/queries'
 import { Icon, IncidentBadge, PlateChip, WearBar } from '../rumbo/components'
 import { heading, lens, orientRoad } from '../lib/liveMap'
@@ -116,7 +117,6 @@ export function LivePage() {
           <EventTable events={events} />
         </div>
       </div>
-
     </div>
   )
 }
@@ -124,18 +124,30 @@ export function LivePage() {
 // La bitácora muestra los últimos movimientos; la API manda hasta 40.
 const EVENTS_SHOWN = 15
 
+const EVENT_SORTS: Comparators<LiveEvent> = {
+  hora: (a, b) => a.occurred_at.localeCompare(b.occurred_at) || a.id - b.id,
+  camion: (a, b) => byText(a.plate, b.plate),
+  movimiento: (a, b) => byText(withoutPlate(a), withoutPlate(b)),
+}
+
 /** Los últimos movimientos, como las demás tablas de la app: hora, camión, qué pasó. */
 function EventTable({ events }: { events: LiveEvent[] }) {
+  // Por omisión, lo último arriba (así llega). Se ordenan los que se ven.
+  const [sort, setSort] = useState('')
+  const shown = sortRows(events.slice(0, EVENTS_SHOWN), sort, EVENT_SORTS)
+  const header = (column: string, label: string, className: string) => (
+    <SortableTh column={column} label={label} sort={sort} defaultSort="-hora" onSort={setSort} className={className} />
+  )
   return (
     <Table>
       <TableHead>
-        <Th className="w-16">Hora</Th>
-        <Th className="w-28">Camión</Th>
-        <Th>Movimiento</Th>
+        {header('hora', 'Hora', 'w-16')}
+        {header('camion', 'Camión', 'w-28')}
+        {header('movimiento', 'Movimiento', '')}
       </TableHead>
       <TableBody>
         {events.length === 0 && <EmptyRow colSpan={3}>Todavía no hay movimientos.</EmptyRow>}
-        {events.slice(0, EVENTS_SHOWN).map((event) => (
+        {shown.map((event) => (
           <Tr key={event.id}>
             <Td className="text-kumo-subtle tabular-nums">{formatTime(event.occurred_at)}</Td>
             <Td className="font-medium text-kumo-strong">{event.plate}</Td>
@@ -333,7 +345,12 @@ function TripPanel({
         <section className="space-y-3">
           <h3 className="font-semibold text-kumo-strong">Mantenimiento</h3>
           {worst.map((service) => (
-            <WearBar key={service.plan_id} service={service} compact icon={service.kind === 'tires' ? 'llanta' : 'desgaste'} />
+            <WearBar
+              key={service.plan_id}
+              service={service}
+              compact
+              icon={service.kind === 'tires' ? 'llanta' : 'desgaste'}
+            />
           ))}
         </section>
       )}
@@ -351,7 +368,12 @@ function TripPanel({
           Reportar incidente
         </Button>
       )}
-      <ReportIncidentDialog open={reporting} onOpenChange={setReporting} vehicleId={trip.vehicle_id} place={trip.near} />
+      <ReportIncidentDialog
+        open={reporting}
+        onOpenChange={setReporting}
+        vehicleId={trip.vehicle_id}
+        place={trip.near}
+      />
     </LayerCard>
   )
 }
@@ -399,21 +421,23 @@ function TripDetail({
       </div>
 
       {/* Los mecánicos van arriba, en el panel, con su decisión; aquí, las demoras de la vía. */}
-      {trip.incidents.filter((incident) => isRoad(incident.incident_kind)).map((incident) => (
-        <Banner
-          key={incident.id}
-          variant="alert"
-          icon={<WarningIcon weight="fill" />}
-          title={`${shortIncident(incident.detail)} cerca de ${incident.place} · ${formatTime(incident.occurred_at)}`}
-          description={
-            incident.detail.includes(',')
-              ? `${incident.detail.split(',').slice(1).join(',').trim()}${incident.delay_minutes ? `, unos ${incident.delay_minutes} min de demora` : ''}.`
-              : incident.delay_minutes
-                ? `Unos ${incident.delay_minutes} min de demora.`
-                : undefined
-          }
-        />
-      ))}
+      {trip.incidents
+        .filter((incident) => isRoad(incident.incident_kind))
+        .map((incident) => (
+          <Banner
+            key={incident.id}
+            variant="alert"
+            icon={<WarningIcon weight="fill" />}
+            title={`${shortIncident(incident.detail)} cerca de ${incident.place} · ${formatTime(incident.occurred_at)}`}
+            description={
+              incident.detail.includes(',')
+                ? `${incident.detail.split(',').slice(1).join(',').trim()}${incident.delay_minutes ? `, unos ${incident.delay_minutes} min de demora` : ''}.`
+                : incident.delay_minutes
+                  ? `Unos ${incident.delay_minutes} min de demora.`
+                  : undefined
+            }
+          />
+        ))}
 
       <dl className="grid grid-cols-[100px_minmax(0,1fr)] gap-x-3 gap-y-1.5">
         <dt className="text-kumo-subtle">Carga</dt>
