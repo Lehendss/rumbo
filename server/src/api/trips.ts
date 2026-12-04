@@ -1,8 +1,9 @@
-import { and, asc, count, desc, eq, isNotNull, isNull, like, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { Hono } from "hono";
 import type { AppEnv } from "../app.ts";
 import { FLEET_MANAGERS, requireRole, requireSession } from "../auth.ts";
 import { instantIn } from "../db/period.ts";
+import { containsPattern } from "../db/search.ts";
 import { drivers, trips, vehicles } from "../db/schema.ts";
 import { validate } from "../errors.ts";
 import { tripClose, tripCreate, tripListQuery, tripParam } from "../schemas/trips.ts";
@@ -29,7 +30,7 @@ export function tripRoutes(): Hono<AppEnv> {
   routes.get("/", requireSession, validate({ query: tripListQuery }), (c) => {
     const { db } = c.var;
     const query = c.req.valid("query");
-    const needle = query.q ? `%${query.q}%` : undefined;
+    const needle = query.q ? containsPattern(query.q) : undefined;
     // Todo menos el estado: las cuentas de las pestañas salen de aquí.
     const filters: (SQL | undefined)[] = [
       query.vehicle_id ? eq(trips.vehicle_id, query.vehicle_id) : undefined,
@@ -39,10 +40,9 @@ export function tripRoutes(): Hono<AppEnv> {
       instantIn(trips.departed_at, query),
       needle
         ? or(
-            like(vehicles.plate, needle),
-            like(sql`${drivers.first_name} || ' ' || ${drivers.last_name}`, needle),
-            like(trips.client, needle),
-            like(trips.cargo, needle),
+            ...[vehicles.plate, sql`${drivers.first_name} || ' ' || ${drivers.last_name}`, trips.client, trips.cargo].map(
+              (column) => sql`fold(${column}) LIKE ${needle} ESCAPE '!'`,
+            ),
           )
         : undefined,
     ];

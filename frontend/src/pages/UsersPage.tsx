@@ -62,6 +62,7 @@ export function UsersPage() {
                   aria-label={`Rol de ${user.name}`}
                   className="w-40"
                   value={user.role}
+                  disabled={user.id === me?.id}
                   onChange={(value) => update.mutate({ id: user.id, role: value as Role })}
                   options={roleOptions}
                 />

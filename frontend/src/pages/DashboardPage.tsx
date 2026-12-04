@@ -8,7 +8,7 @@ import { useCanManageFleet } from '../auth/context'
 import { Badge } from '../components/Badge'
 import { Card, ErrorMessage, Link, LinkButton, Loading, Muted } from '../components/ui'
 import { serviceDetail, STATE } from '../lib/fleet'
-import { formatDays, formatTime } from '../lib/format'
+import { formatDays, when } from '../lib/format'
 import { useNow } from '../lib/useLive'
 import { Icon, IncidentBadge, PlateChip, ServiceStatus, VehicleState } from '../rumbo/components'
 import type { IconName } from '../rumbo/icons'
@@ -191,7 +191,7 @@ function ToDecide({ data }: { data: Dashboard }) {
             <p className="flex flex-wrap items-center gap-2">
               <PlateChip plate={incident.vehicle.plate} type={incident.vehicle.type} size="sm" href={`/vehiculos/${incident.vehicle.id}`} />
               <span className="text-kumo-subtle">
-                {incident.place} · {formatTime(incident.occurred_at)}
+                {incident.place} · {when(incident.occurred_at)}
               </span>
             </p>
           </Row>

@@ -16,6 +16,7 @@ import {
 import { matchesAny } from "../db/search.ts";
 import { fail } from "../errors.ts";
 import { fromCents } from "../money.ts";
+import { checkJump } from "./odometer.ts";
 import type { Vehicle } from "./vehicles.ts";
 
 // Este orden es el de GET /api/maintenance/kinds.
@@ -337,6 +338,7 @@ export type RecordInput = {
  */
 export function registerRecord(tx: Tx, input: RecordInput): MaintenanceRecord {
   const { plan, performedOn, odometerKm } = input;
+  checkJump(tx, plan.vehicle_id, odometerKm);
   const record = tx
     .insert(maintenance_records)
     .values({

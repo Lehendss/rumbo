@@ -36,7 +36,7 @@ import { orderCode } from "./work-orders.ts";
 export const FLEET_STATES = ["stopped", "in_shop", "on_route", "operational", "retired"] as const;
 export type FleetState = (typeof FLEET_STATES)[number];
 
-const SEVERITY_ORDER: Readonly<Record<IncidentSeverity, number>> = { out_of_service: 0, must_stop: 1, can_continue: 2 };
+export const SEVERITY_ORDER: Readonly<Record<IncidentSeverity, number>> = { out_of_service: 0, must_stop: 1, can_continue: 2 };
 
 /**
  * Primera coincidencia gana: dado de baja; fuera de servicio o con un incidente

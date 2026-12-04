@@ -29,3 +29,13 @@ export function Segmented({
     />
   )
 }
+
+/** La etiqueta de un segmento con su cuenta al lado: «Pendientes 3». */
+export function Count({ label, n }: { label: string; n: number | undefined }) {
+  return (
+    <span className="inline-flex gap-1">
+      {label}
+      {n !== undefined && <span className="text-kumo-subtle">{n.toLocaleString('es-EC')}</span>}
+    </span>
+  )
+}

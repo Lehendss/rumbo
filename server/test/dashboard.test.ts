@@ -513,6 +513,26 @@ describe("hoy", () => {
     expect(data.to_decide.incidents[0]).toMatchObject({ code: expect.stringMatching(/^INC-/), vehicle: { plate: "ABC-1002" } });
   });
 
+  test("every pending mechanical incident is to decide, not only the vehicle's worst", async ({ db, client, login }) => {
+    const [a, b] = makeFleet(db) as [Vehicle, Vehicle];
+    const incident = (vehicle: Vehicle, fields: Partial<typeof trip_events.$inferInsert>) =>
+      db
+        .insert(trip_events)
+        .values({ vehicle_id: vehicle.id, kind: "incident", status: "pending", source: "driver", ...fields })
+        .run();
+    incident(a, { incident_kind: "tire", severity: "can_continue", detail: "Llanta", occurred_at: new Date("2026-12-01T10:00:00Z") });
+    incident(a, { incident_kind: "road_blocked", severity: "out_of_service", detail: "Derrumbe", occurred_at: new Date("2026-12-02T10:00:00Z") });
+    incident(b, { incident_kind: "electrical", severity: "must_stop", detail: "Luces" });
+    incident(b, { incident_kind: "overheating", severity: "must_stop", detail: "Motor" });
+    login(undefined, { role: "fleet_manager" });
+
+    const data = (await client.get("/api/dashboard")).body;
+    const counts = (await client.get("/api/dashboard/counts")).body;
+
+    expect(data.to_decide.incidents.map((i: { detail: string }) => i.detail).sort()).toEqual(["Llanta", "Luces", "Motor"]);
+    expect(counts.pending_incidents).toBe(3);
+  });
+
   test("the nav counts", async ({ db, client, login, onDuty }) => {
     const [vehicle] = makeFleet(db) as [Vehicle];
     const mechanic = login("taller@rumbo.ec", { role: "mechanic" });

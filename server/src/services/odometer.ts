@@ -11,6 +11,18 @@ import type { Vehicle } from "./vehicles.ts";
 
 export type OdometerReading = typeof odometer_readings.$inferSelect;
 
+// Un salto mayor es casi seguro un error de tipeo, y no se podría corregir: el
+// odómetro no retrocede.
+export const MAX_JUMP_KM = 20_000;
+
+/** 422 si `km` pasa por más de MAX_JUMP_KM al kilometraje actual del vehículo. */
+export function checkJump(tx: Tx, vehicleId: number, km: number): void {
+  const current = tx.select({ km: vehicles.odometer_km }).from(vehicles).where(eq(vehicles.id, vehicleId)).get();
+  if (current && km > current.km + MAX_JUMP_KM) {
+    fail(422, `El kilometraje no puede superar en más de ${MAX_JUMP_KM} km al actual (${current.km} km)`);
+  }
+}
+
 /**
  * Registra una lectura. El odómetro no retrocede: la lectura no puede ser menor que
  * la más reciente en su fecha o antes (plan §8.16). Una lectura con fecha anterior
@@ -34,6 +46,7 @@ export function recordReading(
   if (previous && readingKm < previous.reading_km) {
     fail(422, `La lectura no puede ser menor que la anterior (${previous.reading_km} km)`);
   }
+  checkJump(tx, vehicle.id, readingKm);
 
   const reading = tx
     .insert(odometer_readings)

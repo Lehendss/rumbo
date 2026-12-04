@@ -65,8 +65,17 @@ if [ -e "$RUMBO_DATABASE_PATH" ] && node --input-type=module -e '
   if [ -e "$RUMBO_DATABASE_PATH-journal" ]; then mv "$RUMBO_DATABASE_PATH-journal" "$saved-journal"; fi
 fi
 
-# Sin base, el seed la crea, la migra y la siembra. Con base, solo se migra.
+# Sin base, el seed la crea, la migra y la siembra. Con base, solo se migra, después
+# de respaldarla al lado (backup de node:sqlite, como prod-db.sh).
 if [ -e "$RUMBO_DATABASE_PATH" ]; then
+  backup=/var/lib/rumbo/rumbo-$(date +%Y%m%d-%H%M%S).db
+  echo "==> Respaldo antes de migrar: $backup"
+  runuser -u rumbo -- node --input-type=module -e '
+    import { DatabaseSync, backup } from "node:sqlite";
+    const src = new DatabaseSync(process.argv[1], { readOnly: true });
+    await backup(src, process.argv[2]);
+    src.close();
+  ' "$RUMBO_DATABASE_PATH" "$backup"
   runuser -u rumbo -- env RUMBO_DATABASE_PATH="$RUMBO_DATABASE_PATH" node src/db/migrate.ts
 else
   runuser -u rumbo -- env RUMBO_DATABASE_PATH="$RUMBO_DATABASE_PATH" node src/seed.ts

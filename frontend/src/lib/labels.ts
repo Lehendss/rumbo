@@ -1,5 +1,4 @@
 import type {
-  MaintenanceStatus,
   OdometerSource,
   Priority,
   Role,
@@ -37,12 +36,6 @@ export const roleLabels: Record<Role, string> = {
   admin: 'Administrador',
   fleet_manager: 'Jefe de flota',
   mechanic: 'Mecánico',
-}
-
-export const maintenanceStatusLabels: Record<MaintenanceStatus, string> = {
-  ok: 'Al día',
-  due_soon: 'Por vencer',
-  overdue: 'Vencido',
 }
 
 export const odometerSourceLabels: Record<OdometerSource, string> = {

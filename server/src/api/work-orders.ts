@@ -18,7 +18,6 @@ import {
   createOrder,
   getOrderOr404,
   loadOrderOut,
-  MANAGERS,
   orderOut,
   selectOrders,
   transition,
@@ -81,7 +80,7 @@ export function workOrderRoutes(): Hono<AppEnv> {
     const order = db.transaction((tx) => {
       const found = getOrderOr404(tx, orderId, user);
       // 403 antes que 409: un mecánico que reasigna una orden cerrada recibe 403.
-      if (!MANAGERS.includes(user.role) && !Object.keys(changes).every((key) => MECHANIC_FIELDS.has(key))) {
+      if (!FLEET_MANAGERS.includes(user.role) && !Object.keys(changes).every((key) => MECHANIC_FIELDS.has(key))) {
         fail(403, "Solo puede registrar los costos");
       }
       if (found.status === "completed" || found.status === "cancelled") fail(409, "La orden ya está cerrada");

@@ -1,7 +1,7 @@
 import { cn } from '@cloudflare/kumo'
 import { CaretDownIcon, CaretRightIcon } from '@phosphor-icons/react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Fragment, useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useState, type FormEvent } from 'react'
 import { Link as RouterLink } from 'react-router'
 import { api } from '../api/client'
 import type { Trip, TripDetail, TripPage } from '../api/types'
@@ -10,7 +10,8 @@ import { Badge } from '../components/Badge'
 import { PageTitle } from '../components/PageHeader'
 import { PAGE_SIZE, Pagination } from '../components/Pagination'
 import { RegisterTripDialog } from '../components/RegisterTripDialog'
-import { Segmented } from '../components/Segmented'
+import { Count, Segmented } from '../components/Segmented'
+import { Field } from '../components/DescriptionList'
 import { EmptyRow, LoadingRow, SortableTh, Table, TableBody, TableHead, Td, Tr } from '../components/Table'
 import { Button, ErrorMessage, Input, Loading, SearchInput, Select } from '../components/ui'
 import {
@@ -227,15 +228,6 @@ export function TripsPage() {
   )
 }
 
-function Count({ label, n }: { label: string; n: number | undefined }) {
-  return (
-    <span className="inline-flex gap-1">
-      {label}
-      {n !== undefined && <span className="text-kumo-subtle">{n.toLocaleString('es-EC')}</span>}
-    </span>
-  )
-}
-
 function useTrip(id: number | null) {
   return useQuery({
     queryKey: ['trips', id],
@@ -310,15 +302,6 @@ function TripPanel({ id, canClose }: { id: number; canClose: boolean }) {
 
       {!t.arrived_at && canClose && <CloseTripForm trip={t} />}
     </div>
-  )
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="text-kumo-subtle">{label}</dt>
-      <dd className="text-kumo-strong">{children}</dd>
-    </>
   )
 }
 

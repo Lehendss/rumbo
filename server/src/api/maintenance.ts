@@ -11,7 +11,7 @@ import {
   cleanRecord,
   fleetQuery,
   jsonObject,
-  parsePlanId,
+  parseIntLike,
   planParam,
   vehicleParam,
 } from "../schemas/maintenance.ts";
@@ -103,7 +103,7 @@ export function maintenanceRoutes(): Hono<AppEnv> {
     const data = c.req.valid("json");
     const record = db.transaction((tx) => {
       // El plan se busca antes que todo lo demás.
-      const planId = parsePlanId(data.plan_id);
+      const planId = parseIntLike(data.plan_id);
       if (planId === null) fail(404, "Plan no encontrado");
       const plan = getPlanOr404(tx, planId);
       return registerRecord(tx, { plan, ...cleanRecord(data, localToday()) });

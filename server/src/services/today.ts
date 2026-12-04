@@ -17,7 +17,7 @@ import {
 } from "../db/schema.ts";
 import { fromCents } from "../money.ts";
 import { fullName } from "./drivers.ts";
-import { fleetVehicles, type FleetVehicle } from "./fleet.ts";
+import { fleetVehicles, incidentOf, SEVERITY_ORDER, type FleetVehicle } from "./fleet.ts";
 import { incidentCode } from "./incidents.ts";
 import { byUrgency } from "./maintenance.ts";
 import { orderCode } from "./work-orders.ts";
@@ -28,7 +28,6 @@ export const LICENSE_SOON_DAYS = 30;
 export const MOST_OVERDUE = 6;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const SEVERITY_ORDER = { out_of_service: 0, must_stop: 1, can_continue: 2 } as const;
 
 type VehicleRef = Pick<FleetVehicle, "id" | "plate" | "type" | "make" | "model">;
 
@@ -97,7 +96,7 @@ export function today(db: Db, day: string, role: Role) {
     orders: openOrders(db),
     spend: spend(db, day),
     to_decide: {
-      incidents: pendingIncidents(working),
+      incidents: pendingIncidents(db, fleet),
       licenses: licenseProblems(db, day),
     },
     ...shop,
@@ -107,13 +106,28 @@ export function today(db: Db, day: string, role: Role) {
   };
 }
 
-/** Los incidentes mecánicos pendientes, los que detienen primero, con el peor servicio del vehículo. */
-function pendingIncidents(fleet: FleetVehicle[]) {
-  return fleet
-    .filter((v) => v.incident && (MECHANICAL_INCIDENT_KINDS as readonly string[]).includes(v.incident.incident_kind ?? ""))
-    .map((vehicle) => {
-      const incident = vehicle.incident as NonNullable<FleetVehicle["incident"]>;
-      return { ...incident, code: incidentCode(incident.id), vehicle: ref(vehicle), worst_service: vehicle.worst_service };
+/**
+ * Todos los incidentes mecánicos pendientes, los mismos que cuenta el menú
+ * (navCounts), los que detienen primero, con el peor servicio de su vehículo.
+ */
+function pendingIncidents(db: Db, fleet: FleetVehicle[]) {
+  const byId = new Map(fleet.map((v) => [v.id, v]));
+  return db
+    .select()
+    .from(trip_events)
+    .where(
+      and(
+        eq(trip_events.kind, "incident"),
+        eq(trip_events.status, "pending"),
+        inArray(trip_events.incident_kind, [...MECHANICAL_INCIDENT_KINDS]),
+      ),
+    )
+    .all()
+    .flatMap((event) => {
+      const vehicle = byId.get(event.vehicle_id);
+      if (!vehicle) return [];
+      const incident = incidentOf(event);
+      return [{ ...incident, code: incidentCode(incident.id), vehicle: ref(vehicle), worst_service: vehicle.worst_service }];
     })
     .sort(
       (a, b) =>

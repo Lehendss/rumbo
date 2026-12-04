@@ -2,7 +2,7 @@ import { cn } from '@cloudflare/kumo'
 import { PageTitle } from '../components/PageHeader'
 import type { FleetState, FleetVehicle } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
-import { Segmented } from '../components/Segmented'
+import { Count, Segmented } from '../components/Segmented'
 import { EmptyRow, SortableTh, Table, TableBody, TableHead, Td, Tr } from '../components/Table'
 import { ErrorMessage, LinkButton, Loading, SearchInput } from '../components/ui'
 import { formatKm } from '../lib/format'
@@ -122,15 +122,6 @@ export function VehiclesPage() {
         <FleetCards vehicles={shown} />
       )}
     </div>
-  )
-}
-
-function Count({ label, n }: { label: string; n: number }) {
-  return (
-    <span className="inline-flex gap-1">
-      {label}
-      <span className="text-kumo-subtle">{n}</span>
-    </span>
   )
 }
 

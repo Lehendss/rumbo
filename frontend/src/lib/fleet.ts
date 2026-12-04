@@ -13,7 +13,7 @@ import type {
 } from '../api/types'
 import type { Tone } from '../components/Badge'
 import type { IconName } from '../rumbo/icons'
-import { formatKm } from './format'
+import { formatDays, formatKm } from './format'
 
 /** El estado del vehículo como lo dibuja Rumbo: su concepto (ícono y color) y su palabra. */
 export const STATE: Record<FleetState, { name: RumboState; label: string; plural: string; tone: Tone }> = {
@@ -41,10 +41,6 @@ export const TYPE_ICON: Record<VehicleType, IconName> = {
 
 const DAYS_PER_MONTH = 30.4
 
-function days(n: number): string {
-  return n === 1 ? '1 día' : `${n} días`
-}
-
 /** Cuánto del intervalo se gastó, por km o por fecha: lo que esté más avanzado. 1 = vence hoy. */
 export function wearRatio(service: ServiceView): number {
   const byKm = service.interval_km ? service.km_used / service.interval_km : 0
@@ -68,9 +64,9 @@ export function serviceDetail(service: ServiceView): string {
     return `faltan ${formatKm(kmLeft)}`
   }
   if (daysLeft === null) return '—'
-  if (daysLeft < 0) return `${days(-daysLeft)} tarde`
+  if (daysLeft < 0) return `${formatDays(-daysLeft)} tarde`
   if (daysLeft === 0) return 'hoy'
-  return `en ${days(daysLeft)}`
+  return `en ${formatDays(daysLeft)}`
 }
 
 /** La nota de la tarjeta de un vehículo: lo que hay que saber de él de un vistazo. */

@@ -79,7 +79,8 @@ test("the demo users log in with rumbo2026", async ({ db, client }) => {
     expect(res.status, email).toBe(200);
     expect(res.body.email).toBe(email);
   }
-});
+  // Siembra con el costo de scrypt de producción: con toda la suite en paralelo pasa de 5 s.
+}, 20_000);
 
 test("the same today and now give the same data", async ({ db }) => {
   await seedDemo(db, { today: TODAY, now: NOON });
@@ -93,7 +94,8 @@ test("the same today and now give the same data", async ({ db }) => {
       expect(dump(other), table).toEqual(dump(db));
     }
   });
-});
+  // Siembra dos bases: con toda la suite en paralelo pasa de 5 s.
+}, 20_000);
 
 test("nothing is in the future early in the morning", async ({ db }) => {
   const now = new Date("2026-12-02T07:30:00-05:00");

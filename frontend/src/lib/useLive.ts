@@ -15,7 +15,7 @@ const byEta = (a: LiveTrip, b: LiveTrip) => a.eta.localeCompare(b.eta)
 /**
  * La foto de «En vivo» (GET /api/live) y, encima, lo que va llegando por el stream: cada mensaje
  * corrige la foto en la caché de React Query. Si la conexión se corta, EventSource reintenta
- * solo; al volver se pide la foto de nuevo, por si algo pasó mientras tanto.
+ * solo (y si el navegador la da por cerrada, se abre otra a los 5 s); al volver se pide la foto de nuevo, por si algo pasó mientras tanto.
  */
 export function useLive() {
   const queryClient = useQueryClient()
@@ -24,49 +24,60 @@ export function useLive() {
   const [lastMessageAt, setLastMessageAt] = useState<Date | null>(null)
 
   useEffect(() => {
-    const source = new EventSource('/api/live/stream')
+    let source: EventSource
+    let retry: ReturnType<typeof setTimeout> | undefined
     let dropped = false
     const update = (change: (data: LiveSnapshot) => LiveSnapshot) => {
       queryClient.setQueryData<LiveSnapshot>(KEY, (data) => (data ? change(data) : data))
       setLastMessageAt(new Date())
     }
 
-    source.onopen = () => {
-      setConnection('live')
-      if (dropped) queryClient.invalidateQueries({ queryKey: KEY })
-      dropped = false
+    function connect() {
+      source = new EventSource('/api/live/stream')
+      source.onopen = () => {
+        setConnection('live')
+        if (dropped) queryClient.invalidateQueries({ queryKey: KEY })
+        dropped = false
+      }
+      source.onerror = () => {
+        dropped = true
+        setConnection('reconnecting')
+        // Tras un error HTTP (un deploy, la sesión vencida) el navegador cierra el stream y no reintenta.
+        if (source.readyState === EventSource.CLOSED) retry = setTimeout(connect, 5000)
+      }
+      source.addEventListener('trip', (message) => {
+        const trip: LiveTrip = JSON.parse(message.data)
+        update((data) => ({
+          ...data,
+          trips: [...data.trips.filter((t) => t.id !== trip.id), trip].sort(byEta),
+        }))
+      })
+      source.addEventListener('event', (message) => {
+        const event: LiveEvent = JSON.parse(message.data)
+        update((data) => ({
+          ...data,
+          events: [event, ...data.events.filter((e) => e.id !== event.id)].slice(0, MAX_EVENTS),
+        }))
+        // Un incidente del GPS cambia el estado de un vehículo, «Hoy» y la lista de incidentes.
+        if (event.kind === 'incident' || event.kind === 'incident_cleared') invalidateFleet(queryClient)
+      })
+      // Alguien reportó un incidente o decidió qué se hace con él.
+      source.addEventListener('incident', () => invalidateFleet(queryClient))
+      // Alguien cambió la velocidad del simulador: los demás administradores lo ven al momento.
+      source.addEventListener('simulation', (message) => {
+        queryClient.setQueryData<Simulation>(SIMULATION_KEY, JSON.parse(message.data))
+      })
+      source.addEventListener('closed', (message) => {
+        const { id } = JSON.parse(message.data) as { id: number }
+        update((data) => ({ ...data, trips: data.trips.filter((t) => t.id !== id) }))
+      })
     }
-    source.onerror = () => {
-      dropped = true
-      setConnection('reconnecting')
+
+    connect()
+    return () => {
+      clearTimeout(retry)
+      source.close()
     }
-    source.addEventListener('trip', (message) => {
-      const trip: LiveTrip = JSON.parse(message.data)
-      update((data) => ({
-        ...data,
-        trips: [...data.trips.filter((t) => t.id !== trip.id), trip].sort(byEta),
-      }))
-    })
-    source.addEventListener('event', (message) => {
-      const event: LiveEvent = JSON.parse(message.data)
-      update((data) => ({
-        ...data,
-        events: [event, ...data.events.filter((e) => e.id !== event.id)].slice(0, MAX_EVENTS),
-      }))
-      // Un incidente del GPS cambia el estado de un vehículo, «Hoy» y la lista de incidentes.
-      if (event.kind === 'incident' || event.kind === 'incident_cleared') invalidateFleet(queryClient)
-    })
-    // Alguien reportó un incidente o decidió qué se hace con él.
-    source.addEventListener('incident', () => invalidateFleet(queryClient))
-    // Alguien cambió la velocidad del simulador: los demás administradores lo ven al momento.
-    source.addEventListener('simulation', (message) => {
-      queryClient.setQueryData<Simulation>(SIMULATION_KEY, JSON.parse(message.data))
-    })
-    source.addEventListener('closed', (message) => {
-      const { id } = JSON.parse(message.data) as { id: number }
-      update((data) => ({ ...data, trips: data.trips.filter((t) => t.id !== id) }))
-    })
-    return () => source.close()
   }, [queryClient])
 
   return { ...snapshot, connection, lastMessageAt }

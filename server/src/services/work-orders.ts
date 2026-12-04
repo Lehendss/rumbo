@@ -11,6 +11,7 @@ import { HTTPException } from "hono/http-exception";
 import { localToday, utcNow } from "../clock.ts";
 import type { Db, Tx } from "../db/index.ts";
 import { maintenance_plans, users, vehicles, work_orders, type Priority, type Role, type WorkOrderStatus } from "../db/schema.ts";
+import { FLEET_MANAGERS } from "../auth.ts";
 import { fail } from "../errors.ts";
 import { fromCents } from "../money.ts";
 import { getPlanOr404, registerRecord } from "./maintenance.ts";
@@ -32,8 +33,6 @@ export const LABELS: Readonly<Record<WorkOrderStatus, string>> = {
   completed: "completada",
   cancelled: "cancelada",
 };
-
-export const MANAGERS: readonly Role[] = ["admin", "fleet_manager"];
 
 /** Una transición que la tabla no permite. Responde 409 con el porqué. */
 export class WorkOrderError extends HTTPException {
@@ -110,7 +109,7 @@ export function transition(
   user: Actor,
   odometerKm: number | null = null,
 ): WorkOrder {
-  if (to === "cancelled" && !MANAGERS.includes(user.role)) fail(403, "Solo el jefe de flota cancela órdenes");
+  if (to === "cancelled" && !FLEET_MANAGERS.includes(user.role)) fail(403, "Solo el jefe de flota cancela órdenes");
   if (!canTransition(order.status, to)) {
     throw new WorkOrderError(`Una orden ${LABELS[order.status]} no puede pasar a ${LABELS[to]}`);
   }

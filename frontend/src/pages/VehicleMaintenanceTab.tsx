@@ -5,13 +5,13 @@ import { useCanManageFleet } from '../auth/context'
 import type { MaintenanceKind, MaintenancePlan, MaintenanceRecord, Vehicle } from '../api/types'
 import { Pagination } from '../components/Pagination'
 import { ConfirmDialog } from '../components/ConfirmButton'
-import { MaintenanceStatusBadge } from '../components/MaintenanceStatusBadge'
 import { NextDue } from '../components/NextDue'
 import { RowAction, RowActionSeparator, RowActions } from '../components/RowActions'
 import { EmptyRow, LoadingRow, SortableTh, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
 import { Button, Card, ErrorMessage, Input, SectionTitle, Select } from '../components/ui'
 import { formatDate, formatKm, formatMoney } from '../lib/format'
 import { useVehicle } from './vehicleContext'
+import { ServiceStatus } from '../rumbo/components'
 import { byText, sortRows, type Comparators } from '../lib/sort'
 
 const STATUS_RANK = { overdue: 0, due_soon: 1, ok: 2 } as const
@@ -105,7 +105,7 @@ export function VehicleMaintenanceTab() {
               <Td>
                 <NextDue plan={plan} />
               </Td>
-              <Td>{plan.status && <MaintenanceStatusBadge status={plan.status} />}</Td>
+              <Td>{plan.status && <ServiceStatus status={plan.status} />}</Td>
               <Td>
                 <RowActions label={`Acciones de ${plan.kind_label}`}>
                   <RowAction onClick={() => setRecording(plan)}>Registrar mantenimiento</RowAction>

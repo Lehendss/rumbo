@@ -641,6 +641,8 @@ test.for([
   [{ kind: "oil", interval_months: "abc" }, "El intervalo en meses debe ser un número"],
   [{ kind: "oil", interval_months: 0 }, "El intervalo en meses debe ser mayor que cero"],
   [{ kind: "oil", interval_km: 5000, interval_months: -1 }, "El intervalo en meses debe ser mayor que cero"],
+  // Más de 600 meses lleva la próxima fecha más allá del año 9999.
+  [{ kind: "oil", interval_months: 100_000_000 }, "El intervalo en meses no puede pasar de 600"],
   [{ kind: "oil" }, "El plan necesita un intervalo en km, en meses o ambos"],
   [{ kind: "oil", interval_km: "", interval_months: null }, "El plan necesita un intervalo en km, en meses o ambos"],
   // Los intervalos se miran antes que la fecha.
@@ -1204,6 +1206,17 @@ test("record raises the vehicle km and logs a reading", async ({ db, client, log
   expect(readings).toHaveLength(1);
   expect(readings[0]).toMatchObject({ reading_km: 81000, source: "maintenance" });
   expect(readings[0]?.recorded_at).toBeInstanceOf(Date);
+});
+
+test("a record more than 20000 km above the vehicle is rejected", async ({ db, client, login }) => {
+  login();
+  const vehicle = makeTruck(db);
+  const plan = createPlan(db, vehicle.id);
+
+  const res = await client.post("/api/maintenance/records", recordBody(plan.id, { odometer_km: 810000 }));
+
+  expectDetail(res, 422, "El kilometraje no puede superar en más de 20000 km al actual (80000 km)");
+  expect(getVehicle(db, vehicle.id)?.odometer_km).toBe(80000);
 });
 
 test.for([79000, 80000])("record never lowers the vehicle km: %i", async (odometerKm, { db, client, login }) => {

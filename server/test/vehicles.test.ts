@@ -428,6 +428,18 @@ test("a reading below the previous one is rejected", async ({ client, login }) =
   expect((await client.get(`/api/vehicles/${vehicleId}`)).body.odometer_km).toBe(182000);
 });
 
+test("a reading more than 20000 km above the odometer is rejected", async ({ client, login }) => {
+  login();
+  const vehicleId = (await client.post("/api/vehicles", VEHICLE)).body.id;
+
+  const typo = await client.post(`/api/vehicles/${vehicleId}/odometer`, { reading_km: 1_820_000 });
+  const edge = await client.post(`/api/vehicles/${vehicleId}/odometer`, { reading_km: 202_000 });
+
+  expect(typo.status).toBe(422);
+  expect(typo.body).toEqual({ detail: "El kilometraje no puede superar en más de 20000 km al actual (182000 km)" });
+  expect(edge.status).toBe(201);
+});
+
 test("extra fields in a reading are ignored", async ({ client, login }) => {
   login();
   const vehicleId = (await client.post("/api/vehicles", VEHICLE)).body.id;
