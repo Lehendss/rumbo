@@ -266,7 +266,7 @@ function kmOn(vehicle: Vehicle, day: string, today: string): number {
 
 function seedUsers(tx: Tx, passwordHash: string, now: Date): User[] {
   const demo = [
-    { name: "Gabriela Peña", email: "admin@rumbo.ec", role: "admin" },
+    { name: "Juan Molchanvique", email: "admin@rumbo.ec", role: "admin" },
     { name: "Jorge Calle", email: "flota@rumbo.ec", role: "fleet_manager" },
     { name: "Luis Quezada", email: "taller@rumbo.ec", role: "mechanic" },
     { name: "Byron Guamán", email: "byron.guaman@rumbo.ec", role: "mechanic" },

@@ -43,7 +43,7 @@ contraseña de todos es `rumbo2026`:
 
 | Usuario | Correo | Rol |
 |---|---|---|
-| Gabriela Peña | `admin@rumbo.ec` | Administrador |
+| Juan Molchanvique | `admin@rumbo.ec` | Administrador |
 | Jorge Calle | `flota@rumbo.ec` | Jefe de flota |
 | Luis Quezada | `taller@rumbo.ec` | Mecánico |
 
