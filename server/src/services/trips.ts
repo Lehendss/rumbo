@@ -9,12 +9,13 @@
 //
 // El cierre a mano y la llegada del GPS usan el mismo closeTrip.
 
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt } from "drizzle-orm";
 import { toLocalDate } from "../clock.ts";
 import type { Db, Tx } from "../db/index.ts";
 import { ROAD_INCIDENT_KINDS, drivers, odometer_readings, trip_events, trips, vehicles } from "../db/schema.ts";
 import { fail } from "../errors.ts";
 import { assignmentOn } from "./assignments.ts";
+import { checkJump } from "./odometer.ts";
 import { fullName, type Driver } from "./drivers.ts";
 import { road } from "./roads.ts";
 import type { Vehicle } from "./vehicles.ts";
@@ -81,14 +82,15 @@ export function openTrip(tx: Tx, vehicle: Vehicle, driver: Driver, fields: TripF
 }
 
 /**
- * Cierra el viaje: los km de llegada pasan al vehículo, quedan como lectura del
- * odómetro y los incidentes abiertos se despejan a la hora de llegada (plan §8.18).
+ * Cierra el viaje: los km de llegada suben el odómetro del vehículo (nunca lo bajan)
+ * y los incidentes abiertos se despejan a la hora de llegada (plan §8.18).
  * Quien llama publica `closed` después de la transacción.
  */
 export function closeTrip(tx: Tx, trip: Trip, arrivedAt: Date, endKm: number): Trip {
   if (trip.arrived_at !== null) fail(409, "El viaje ya está cerrado");
   if (arrivedAt.getTime() < trip.departed_at.getTime()) fail(409, "La llegada no puede ser anterior a la salida");
   if (endKm < trip.start_km) fail(422, "El kilometraje final no puede ser menor que el inicial");
+  checkJump(tx, trip.vehicle_id, endKm);
 
   const closed = tx
     .update(trips)
@@ -97,11 +99,18 @@ export function closeTrip(tx: Tx, trip: Trip, arrivedAt: Date, endKm: number): T
     .returning()
     .get();
   if (!closed) throw new Error(`El viaje ${trip.id} no existe`);
-  // La llegada es la lectura más reciente del odómetro.
-  tx.update(vehicles).set({ odometer_km: endKm }).where(eq(vehicles.id, trip.vehicle_id)).run();
-  tx.insert(odometer_readings)
-    .values({ vehicle_id: trip.vehicle_id, reading_km: endKm, recorded_at: arrivedAt, source: "trip" })
+  // Como un servicio registrado: la llegada sube el odómetro, nunca lo baja, y solo
+  // entonces queda como lectura.
+  const raised = tx
+    .update(vehicles)
+    .set({ odometer_km: endKm })
+    .where(and(eq(vehicles.id, trip.vehicle_id), lt(vehicles.odometer_km, endKm)))
     .run();
+  if (raised.changes > 0) {
+    tx.insert(odometer_readings)
+      .values({ vehicle_id: trip.vehicle_id, reading_km: endKm, recorded_at: arrivedAt, source: "trip" })
+      .run();
+  }
   const open = and(eq(trip_events.trip_id, trip.id), eq(trip_events.kind, "incident"), isNull(trip_events.cleared_at));
   // Al llegar, las paradas de vía pendientes quedan cerradas; las mecánicas siguen esperando una decisión.
   tx.update(trip_events)

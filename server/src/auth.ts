@@ -16,7 +16,7 @@ import { fail } from "./errors.ts";
 export const SESSION_COOKIE = "rumbo_session";
 
 // Lo que gestiona la flota: administradores y jefes de flota.
-export const FLEET_MANAGERS = ["admin", "fleet_manager"] as const;
+export const FLEET_MANAGERS: readonly Role[] = ["admin", "fleet_manager"];
 
 export type UserSession = typeof sessions.$inferSelect;
 

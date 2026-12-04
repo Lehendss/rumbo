@@ -13,7 +13,7 @@ import { PageHeader } from '../components/PageHeader'
 import { SimulationControl } from '../components/SimulationControl'
 import { EmptyRow, SortableTh, Table, TableBody, TableHead, Td, Tr } from '../components/Table'
 import { ErrorMessage, Link, Loading, Muted, SectionTitle } from '../components/ui'
-import { formatAgo, formatKm, formatTime, formatWeight } from '../lib/format'
+import { formatAgo, formatKm, formatTime, formatWeight, when } from '../lib/format'
 import { isRoad } from '../lib/fleet'
 import { byText, sortRows, type Comparators } from '../lib/sort'
 import { useVehicleOverview } from '../lib/queries'
@@ -323,7 +323,7 @@ function TripPanel({
           <IncidentBadge kind={pending.incident_kind} severity={pending.severity} />
           <p className="text-kumo-strong">{pending.detail}</p>
           <p className="text-sm text-kumo-subtle">
-            {pending.place} · {formatTime(pending.occurred_at)}
+            {pending.place} · {when(pending.occurred_at)}
             {incident.data?.reported_by && ` · ${incident.data.reported_by}`}
           </p>
         </div>

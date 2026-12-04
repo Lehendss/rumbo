@@ -78,6 +78,23 @@ test("deactivating a user closes their sessions", async ({ db, client, login, ma
   expect(db.select().from(sessions).where(eq(sessions.token, luisToken)).get()).toBeUndefined();
 });
 
+test("changing a password closes the user's sessions, not the admin's own", async ({ db, client, newClient, login, makeUser }) => {
+  const user = makeUser("luis@rumbo.ec", { role: "mechanic" });
+  const luis = newClient();
+  await luis.post("/api/auth/login", { email: "luis@rumbo.ec", password: PASSWORD });
+  const admin = login("admin@rumbo.ec", { role: "admin" });
+  const adminOther = newClient();
+  await adminOther.post("/api/auth/login", { email: "admin@rumbo.ec", password: PASSWORD });
+
+  await client.patch(`/api/users/${user.id}`, { password: "nuevaclave1" });
+  await client.patch(`/api/users/${admin.id}`, { password: "nuevaclave2" });
+
+  expect((await luis.get("/api/auth/me")).status).toBe(401);
+  expect((await adminOther.get("/api/auth/me")).status).toBe(401);
+  expect((await client.get("/api/auth/me")).status).toBe(200);
+  expect(db.select().from(sessions).where(eq(sessions.user_id, admin.id)).all()).toHaveLength(1);
+});
+
 test("admin cannot deactivate themselves", async ({ client, login }) => {
   const admin = login(undefined, { role: "admin" });
 

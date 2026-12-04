@@ -5,7 +5,7 @@ import type { FleetOrder, FleetVehicle, MaintenanceStatus, ServiceView } from '.
 import { useCanManageFleet } from '../auth/context'
 import { PageTitle } from '../components/PageHeader'
 import { Pagination } from '../components/Pagination'
-import { Segmented } from '../components/Segmented'
+import { Count, Segmented } from '../components/Segmented'
 import { EmptyRow, LoadingRow, SortableTh, Table, TableBody, TableHead, Td, Th, Tr } from '../components/Table'
 import { Button, ErrorMessage, Link, LinkButton, SearchInput, Select } from '../components/ui'
 import { formatDate, formatKm } from '../lib/format'
@@ -269,15 +269,6 @@ export function MaintenancePage() {
         />
       )}
     </div>
-  )
-}
-
-function Count({ label, n }: { label: string; n: number | undefined }) {
-  return (
-    <span className="inline-flex gap-1">
-      {label}
-      {n !== undefined && <span className="text-kumo-subtle">{n}</span>}
-    </span>
   )
 }
 

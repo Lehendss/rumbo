@@ -77,6 +77,23 @@ test("wrong password and unknown email get the same message", async ({ client, m
   expect(wrongPassword.body.detail).toBe("Correo o contraseña incorrectos");
 });
 
+test("ten failed logins lock the email for 15 minutes", async ({ client, makeUser }) => {
+  makeUser("ana@rumbo.ec");
+  atUtc("2026-03-01T15:00:00Z");
+  for (let i = 0; i < 10; i++) {
+    expect((await client.post("/api/auth/login", { email: "ana@rumbo.ec", password: "x" })).status).toBe(401);
+  }
+
+  const locked = await client.post("/api/auth/login", { email: " ANA@rumbo.ec", password: PASSWORD });
+  const other = await client.post("/api/auth/login", { email: "nadie@rumbo.ec", password: "x" });
+  atUtc("2026-03-01T15:16:00Z");
+  const later = await client.post("/api/auth/login", credentials);
+
+  expect([locked.status, locked.body]).toEqual([429, { detail: "Demasiados intentos fallidos. Espere 15 minutos." }]);
+  expect(other.status).toBe(401);
+  expect(later.status).toBe(200);
+});
+
 test("inactive user cannot log in", async ({ client, makeUser }) => {
   makeUser("ana@rumbo.ec", { active: false });
 

@@ -1,30 +1,24 @@
 import { LayerCard, cn } from '@cloudflare/kumo'
 import { useQuery } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { api } from '../api/client'
 import { PageTitle } from '../components/PageHeader'
 import type { Incident, IncidentDetail, IncidentList } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { IncidentDecision } from '../components/IncidentDecision'
 import { ReportIncidentDialog } from '../components/ReportIncidentDialog'
-import { Segmented } from '../components/Segmented'
+import { Count, Segmented } from '../components/Segmented'
+import { Field } from '../components/DescriptionList'
 import { Button, ErrorMessage, LinkButton, Loading, Muted } from '../components/ui'
 import { formatDuration, INCIDENT_KIND, INCIDENT_STATUS, isRoad, SOURCE } from '../lib/fleet'
 import { byText, sortRows, sortState, type Comparators } from '../lib/sort'
 import { SortButton } from '../components/Table'
-import { formatAgo, formatDate, formatTime } from '../lib/format'
+import { formatAgo, when } from '../lib/format'
+import { workOrderStatusLabels } from '../lib/labels'
 import { useNow } from '../lib/useLive'
 import { useUrlState } from '../lib/useUrlState'
 import { Icon, IncidentBadge, PlateChip, WearBar } from '../rumbo/components'
 
-const ORDER_STATUS: Record<string, string> = {
-  open: 'Abierta',
-  in_progress: 'En curso',
-  completed: 'Completada',
-  cancelled: 'Cancelada',
-}
-
-/** «Hoy 06:52», «29 nov 2026 10:05». */
 const STATUS_RANK = { pending: 0, ordered: 1, closed: 2 } as const
 
 const INCIDENT_SORTS: Comparators<Incident> = {
@@ -37,11 +31,6 @@ const INCIDENT_SORTS: Comparators<Incident> = {
   cuando: (a, b) => a.occurred_at.localeCompare(b.occurred_at) || a.id - b.id,
   // Lo pendiente primero.
   estado: (a, b) => STATUS_RANK[a.status ?? 'closed'] - STATUS_RANK[b.status ?? 'closed'],
-}
-
-function when(iso: string, now: Date): string {
-  const sameDay = formatDate(iso) === formatDate(now.toISOString())
-  return `${sameDay ? 'Hoy' : formatDate(iso)}, ${formatTime(iso)}`
 }
 
 function whereOf(incident: Incident): string {
@@ -149,20 +138,10 @@ export function IncidentsPage() {
         open={reporting}
         onOpenChange={setReporting}
         onReported={(incident) => {
-          setParam('estado', '')
-          setParam('id', String(incident.id))
+          setParam({ estado: '', id: String(incident.id) })
         }}
       />
     </div>
-  )
-}
-
-function Count({ label, n }: { label: string; n: number | undefined }) {
-  return (
-    <span className="inline-flex gap-1">
-      {label}
-      {n !== undefined && <span className="text-kumo-subtle">{n}</span>}
-    </span>
   )
 }
 
@@ -283,7 +262,7 @@ function IncidentPanel({ id, canManage, now }: { id: number; canManage: boolean;
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-kumo-strong">{incident.work_order.code}</p>
             <p className="text-sm text-kumo-subtle">
-              {ORDER_STATUS[incident.work_order.status]} · {incident.work_order.assignee_name ?? 'sin mecánico'}
+              {workOrderStatusLabels[incident.work_order.status]} · {incident.work_order.assignee_name ?? 'sin mecánico'}
             </p>
           </div>
           <LinkButton href={`/ordenes/${incident.work_order.id}`} size="sm">
@@ -301,14 +280,5 @@ function IncidentPanel({ id, canManage, now }: { id: number; canManage: boolean;
         </div>
       )}
     </LayerCard>
-  )
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="text-kumo-subtle">{label}</dt>
-      <dd className="text-kumo-strong">{children}</dd>
-    </>
   )
 }

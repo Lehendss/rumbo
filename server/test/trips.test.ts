@@ -413,6 +413,10 @@ describe("the list of the Viajes screen", () => {
       firstDriver.first_name === secondDriver.first_name ? [fruit.id, cement.id] : [cement.id],
     );
     expect(await ids(client, { q: "nadie así" })).toEqual([]);
+    // Sin tildes ni mayúsculas, y los comodines son texto.
+    expect(await ids(client, { q: "PESANTEZ" })).toEqual([fruit.id, cement.id]);
+    expect(await ids(client, { q: "del canar" })).toEqual([cement.id]);
+    expect(await ids(client, { q: "%" })).toEqual([]);
   });
 
   test("counts open and closed with the other filters, not the status", async ({ client, db, login, onDuty }) => {
@@ -637,6 +641,18 @@ test("closing a trip cannot wind the odometer back", async ({ client, db, login,
   // Nada cambia: el viaje sigue abierto, sin lectura y con el odómetro de antes.
   expect(odometer(db, vehicle.id)).toBe(120_000);
   expect(db.select().from(trips).where(eq(trips.id, trip.id)).get()?.arrived_at).toBeNull();
+  expect(db.select().from(odometer_readings).where(eq(odometer_readings.source, "trip")).all()).toEqual([]);
+});
+
+test("closing a trip below the current odometer leaves it alone", async ({ client, db, login, onDuty }) => {
+  const { vehicle, trip } = await openManual({ client, login, onDuty });
+  // Mientras tanto, una lectura más alta (un servicio, otra lectura a mano).
+  db.update(vehicles).set({ odometer_km: 125_000 }).where(eq(vehicles.id, vehicle.id)).run();
+
+  const res = await client.post(`/api/trips/${trip.id}/close`, { arrived_at: utcNow().toISOString(), end_km: 120_205 });
+
+  expect(res.status).toBe(200);
+  expect(odometer(db, vehicle.id)).toBe(125_000);
   expect(db.select().from(odometer_readings).where(eq(odometer_readings.source, "trip")).all()).toEqual([]);
 });
 

@@ -1,7 +1,8 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { Hono } from "hono";
+import { getCookie } from "hono/cookie";
 import type { AppEnv } from "../app.ts";
-import { publicUser, requireRole, requireSession } from "../auth.ts";
+import { publicUser, requireRole, requireSession, SESSION_COOKIE } from "../auth.ts";
 import { sessions, users } from "../db/schema.ts";
 import { fail, validate } from "../errors.ts";
 import { userCreate, userParam, userUpdate } from "../schemas/users.ts";
@@ -58,8 +59,13 @@ export function userRoutes(): Hono<AppEnv> {
         Object.keys(values).length === 0
           ? found
           : tx.update(users).set(values).where(eq(users.id, userId)).returning().get();
-      // Desactivar cierra todas sus sesiones abiertas.
-      if (changes.active === false) tx.delete(sessions).where(eq(sessions.user_id, userId)).run();
+      // Desactivar o cambiar la contraseña cierra sus sesiones abiertas; la de quien
+      // hace el cambio sigue (un admin que cambia la suya no se echa a sí mismo).
+      if (changes.active === false || passwordHash !== undefined) {
+        tx.delete(sessions)
+          .where(and(eq(sessions.user_id, userId), ne(sessions.token, getCookie(c, SESSION_COOKIE) ?? "")))
+          .run();
+      }
       return row ?? found;
     });
     return c.json(publicUser(updated));

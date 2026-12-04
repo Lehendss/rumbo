@@ -53,6 +53,17 @@ export function parsePositiveInt(value: unknown, name: string): number | null {
   return number;
 }
 
+// Más de 50 años lleva la próxima fecha más allá del año 9999, y las fechas revientan.
+const MAX_INTERVAL_MONTHS = 600;
+
+function parseMonths(value: unknown): number | null {
+  const months = parsePositiveInt(value, "El intervalo en meses");
+  if (months !== null && months > MAX_INTERVAL_MONTHS) {
+    fail(422, `El intervalo en meses no puede pasar de ${MAX_INTERVAL_MONTHS}`);
+  }
+  return months;
+}
+
 // Lo que acepta strptime("%Y-%m-%d") de Python: mes y día con uno o dos dígitos.
 const DATE = /^(\d{4})-(1[0-2]|0?[1-9])-(3[01]|[12]\d|0?[1-9])$/;
 
@@ -86,7 +97,7 @@ function parseKind(value: unknown): MaintenanceKind {
 export function cleanPlan(data: Body, vehicle: Vehicle, today: string): PlanFields {
   const kind = parseKind(data.kind);
   const intervalKm = parsePositiveInt(data.interval_km, "El intervalo en km");
-  const intervalMonths = parsePositiveInt(data.interval_months, "El intervalo en meses");
+  const intervalMonths = parseMonths(data.interval_months);
   if (intervalKm === null && intervalMonths === null) {
     fail(422, "El plan necesita un intervalo en km, en meses o ambos");
   }
@@ -116,7 +127,7 @@ export function cleanPlanReplacement(data: Body): PlanFields {
   }
   const kind = parseKind(data.kind);
   const intervalKm = parsePositiveInt(data.interval_km, "El intervalo en km");
-  const intervalMonths = parsePositiveInt(data.interval_months, "El intervalo en meses");
+  const intervalMonths = parseMonths(data.interval_months);
   if (intervalKm === null && intervalMonths === null) {
     fail(422, "El plan necesita un intervalo en km, en meses o ambos");
   }
@@ -132,11 +143,6 @@ export function cleanPlanReplacement(data: Body): PlanFields {
     last_done_on: lastDoneOn,
     last_done_km: lastDoneKm,
   };
-}
-
-/** El `plan_id` de un registro: un entero, también en texto (`"1"`). Si no, ningún plan. */
-export function parsePlanId(value: unknown): number | null {
-  return parseIntLike(value);
 }
 
 export type RecordFields = {

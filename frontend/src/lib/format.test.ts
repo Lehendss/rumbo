@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatAgo, formatDate, formatDateTime, formatDays, formatKm, formatMoney, formatTime, formatWeight, greeting } from './format'
+import { formatAgo, formatDate, formatDateTime, formatDays, formatKm, formatMoney, formatTime, formatWeight, greeting, when } from './format'
 
 describe('formatKm', () => {
   it('separa los miles con punto', () => {
@@ -73,5 +73,13 @@ describe('formatWeight', () => {
     expect(formatWeight(9200)).toBe('9,2 t')
     expect(formatWeight(12000)).toBe('12 t')
     expect(formatWeight(850)).toBe('850 kg')
+  })
+})
+
+describe('when', () => {
+  const now = new Date('2026-12-07T15:00:00Z')
+  it('dice «Hoy» el mismo día de Ecuador y la fecha si no', () => {
+    expect(when('2026-12-07T11:52:00Z', now)).toBe('Hoy, 06:52')
+    expect(when('2026-12-04T15:05:00Z', now)).toBe('04 dic 2026, 10:05')
   })
 })

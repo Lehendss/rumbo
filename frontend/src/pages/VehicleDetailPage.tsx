@@ -10,7 +10,7 @@ import { Tabs } from '../components/Tabs'
 import { useBreadcrumbs } from '../components/useBreadcrumbs'
 import { Button, ErrorMessage, LinkButton, Loading } from '../components/ui'
 import { INCIDENT_KIND } from '../lib/fleet'
-import { formatDate, formatDays, formatTime } from '../lib/format'
+import { formatDate, formatDays, when } from '../lib/format'
 import { vehicleTypeLabels } from '../lib/labels'
 import { useVehicleOverview } from '../lib/queries'
 import { useNow } from '../lib/useLive'
@@ -104,7 +104,7 @@ function StateBanner({ vehicle }: { vehicle: FleetVehicle }) {
         variant="error"
         className="mb-5"
         icon={<Icon name="detenido" />}
-        title={`Detenido desde las ${formatTime(incident.occurred_at)} · ${incident.place}`}
+        title={`Detenido desde ${when(incident.occurred_at, now).toLowerCase()} · ${incident.place}`}
         description={incident.incident_kind ? INCIDENT_KIND[incident.incident_kind] : undefined}
         action={
           <LinkButton href={`/incidentes?id=${incident.id}`} variant="primary" size="sm">

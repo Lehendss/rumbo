@@ -49,4 +49,14 @@ mv "$DB.descargando" "$DB"
 echo "==> Migrando a esta rama"
 node "$REPO/server/src/db/migrate.ts" "$DB"
 
+# Las sesiones de producción no se quedan en la laptop: con su token, cualquiera
+# entraría a producción.
+echo "==> Borrando las sesiones de la copia"
+node --input-type=module -e '
+  import { DatabaseSync } from "node:sqlite";
+  const db = new DatabaseSync(process.argv[1]);
+  db.exec("DELETE FROM sessions");
+  db.close();
+' "$DB"
+
 echo "==> Listo: datos de producción en ${DB#"$REPO/"}. Ingresa con tu usuario de producción."

@@ -6,6 +6,7 @@ import { useCanManageFleet } from '../auth/context'
 import { EmptyRow, LoadingRow, SortableTh, Table, TableBody, TableHead, Td, Tr } from '../components/Table'
 import { Button, Card, ErrorMessage, Input, Link, Muted, SectionTitle, Select } from '../components/ui'
 import { formatDate, todayInEcuador } from '../lib/format'
+import { invalidateFleet } from '../lib/queries'
 import { ASSIGNMENT_SORTS, sortRows } from '../lib/sort'
 import { useVehicle } from './vehicleContext'
 
@@ -22,10 +23,16 @@ export function VehicleDriversTab() {
   const [sort, setSort] = useState('')
 
   const endAssignment = useMutation({
-    mutationFn: (id: number) => api(`/assignments/${id}/end`, { method: 'POST', body: {} }),
+    // Como el servidor: una asignación que aún no empieza termina el día que empieza, no hoy (sería un 409).
+    mutationFn: ({ id, starts_on }: Assignment) =>
+      api(`/assignments/${id}/end`, {
+        method: 'POST',
+        body: { ends_on: starts_on > todayInEcuador() ? starts_on : undefined },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vehicles'] })
       queryClient.invalidateQueries({ queryKey: ['drivers'] })
+      invalidateFleet(queryClient)
     },
   })
 
@@ -49,7 +56,7 @@ export function VehicleDriversTab() {
           )}
         </div>
         {canManage && current && (
-          <Button variant="secondary" onClick={() => endAssignment.mutate(current.id)}>
+          <Button variant="secondary" loading={endAssignment.isPending} onClick={() => endAssignment.mutate(current)}>
             Terminar asignación
           </Button>
         )}
@@ -108,6 +115,7 @@ function AssignForm({ vehicle }: { vehicle: Vehicle }) {
       setDriverId('')
       queryClient.invalidateQueries({ queryKey: ['vehicles'] })
       queryClient.invalidateQueries({ queryKey: ['drivers'] })
+      invalidateFleet(queryClient)
     },
   })
 

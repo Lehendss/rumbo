@@ -1,4 +1,4 @@
-import { and, gte, lt, lte, or, type SQL } from "drizzle-orm";
+import { and, gte, lt, type SQL } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import { addDays, startOfLocalDay } from "../clock.ts";
 
@@ -18,16 +18,4 @@ export function instantIn(column: SQLiteColumn, { from, to }: Period): SQL | und
     from ? gte(column, startOfLocalDay(from)) : undefined,
     to ? lt(column, startOfLocalDay(addDays(to, 1))) : undefined,
   );
-}
-
-/** Alguna de estas fechas-hora dentro del periodo. Una columna nula no cuenta. */
-export function anyInstantIn(columns: SQLiteColumn[], period: Period): SQL | undefined {
-  if (!period.from && !period.to) return undefined;
-  return or(...columns.map((column) => instantIn(column, period)));
-}
-
-/** Una fecha sin hora (`YYYY-MM-DD`) dentro del periodo: se compara el texto tal cual. */
-export function dayIn(column: SQLiteColumn, { from, to }: Period): SQL | undefined {
-  if (!from && !to) return undefined;
-  return and(from ? gte(column, from) : undefined, to ? lte(column, to) : undefined);
 }

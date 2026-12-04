@@ -8,6 +8,7 @@ import { useBreadcrumbs } from '../components/useBreadcrumbs'
 import { FormPage } from '../components/FormPage'
 import { Button, ErrorMessage, Select } from '../components/ui'
 import { priorityLabels, toOptions } from '../lib/labels'
+import { invalidateFleet } from '../lib/queries'
 
 export function WorkOrderFormPage() {
   const navigate = useNavigate()
@@ -49,6 +50,7 @@ export function WorkOrderFormPage() {
       }),
     onSuccess: (order) => {
       queryClient.invalidateQueries({ queryKey: ['work-orders'] })
+      invalidateFleet(queryClient)
       navigate(`/ordenes/${order.id}`)
     },
   })

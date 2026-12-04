@@ -96,6 +96,12 @@ export function formatTime(value: string | Date | null | undefined): string {
   return timeFormat.format(typeof value === 'string' ? new Date(value) : value)
 }
 
+/** «Hoy, 06:52» o «29 nov 2026, 10:05»: la hora sola haría pasar el viernes por hoy. */
+export function when(iso: string, now: Date = new Date()): string {
+  const sameDay = formatDate(iso) === formatDate(now.toISOString())
+  return `${sameDay ? 'Hoy' : formatDate(iso)}, ${formatTime(iso)}`
+}
+
 /** "hace 4 s", "hace 3 min", "hace 2 h": para la última señal de un camión. */
 export function formatAgo(value: string | null | undefined, now: Date = new Date()): string {
   if (!value) return '—'

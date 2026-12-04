@@ -16,3 +16,13 @@ export function DescriptionItem({ label, children }: { label: string; children: 
     </div>
   )
 }
+
+/** Una fila de ficha en grilla de dos columnas: etiqueta a la izquierda, valor a la derecha. */
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className="text-kumo-subtle">{label}</dt>
+      <dd className="text-kumo-strong">{children}</dd>
+    </>
+  )
+}
