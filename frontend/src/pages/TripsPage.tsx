@@ -2,6 +2,7 @@ import { cn } from '@cloudflare/kumo'
 import { CaretDownIcon, CaretRightIcon } from '@phosphor-icons/react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useState, type FormEvent, type ReactNode } from 'react'
+import { Link as RouterLink } from 'react-router'
 import { api } from '../api/client'
 import type { Trip, TripDetail, TripPage } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
@@ -11,7 +12,7 @@ import { PAGE_SIZE, Pagination } from '../components/Pagination'
 import { RegisterTripDialog } from '../components/RegisterTripDialog'
 import { Segmented } from '../components/Segmented'
 import { EmptyRow, LoadingRow, SortableTh, Table, TableBody, TableHead, Td, Tr } from '../components/Table'
-import { Button, ErrorMessage, Input, Link, Loading, SearchInput, Select } from '../components/ui'
+import { Button, ErrorMessage, Input, Loading, SearchInput, Select } from '../components/ui'
 import {
   formatDate,
   formatDateTime,
@@ -167,8 +168,8 @@ export function TripsPage() {
           {header('vehiculo', 'Vehículo')}
           {header('conductor', 'Conductor')}
           {header('ruta', 'Ruta')}
-          {header('cliente', 'Cliente')}
-          {header('peso', 'Peso', 'text-right')}
+          {header('cliente', 'Cliente', 'hidden xl:table-cell')}
+          {header('peso', 'Peso', 'hidden text-right xl:table-cell')}
           {header('llegada', 'Llegada')}
           {header('km', 'Recorrido', 'text-right')}
         </TableHead>
@@ -205,14 +206,14 @@ export function TripsPage() {
                   <Td>
                     {trip.origin} → {trip.destination}
                   </Td>
-                  <Td className="max-w-44 truncate">{trip.client || <span className="text-kumo-subtle">—</span>}</Td>
-                  <Td className="text-right">{trip.weight_kg ? formatWeight(trip.weight_kg) : '—'}</Td>
+                  <Td className="hidden max-w-44 truncate xl:table-cell">{trip.client || <span className="text-kumo-subtle">—</span>}</Td>
+                  <Td className="hidden text-right xl:table-cell">{trip.weight_kg ? formatWeight(trip.weight_kg) : '—'}</Td>
                   <Td>{trip.arrived_at ? arrival(trip) : <Badge tone="info">En ruta</Badge>}</Td>
                   <Td className="text-right">{trip.distance_km === null ? '—' : formatKm(trip.distance_km)}</Td>
                 </Tr>
                 {open && (
                   <Tr className="bg-kumo-elevated">
-                    <Td colSpan={8} className="whitespace-normal pt-1 pb-4 pl-10">
+                    <Td colSpan={8} className="whitespace-normal p-0">
                       <TripPanel id={trip.id} canClose={canManage} />
                     </Td>
                   </Tr>
@@ -260,59 +261,59 @@ function TripPanel({ id, canClose }: { id: number; canClose: boolean }) {
     : null
 
   return (
-    <div
-      role="region"
-      aria-label={`Viaje de ${t.plate}`}
-      className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]"
-    >
-      <dl className="grid grid-cols-[88px_1fr] gap-x-3 gap-y-1.5 text-sm">
-        <Field label="Vehículo">
-          <Link href={`/vehiculos/${t.vehicle_id}`}>
-            {t.vehicle.make} {t.vehicle.model}
-          </Link>
-        </Field>
-        <Field label="Conductor">
-          <Link href={`/conductores/${t.driver_id}`}>{t.driver_name}</Link>
-        </Field>
-        <Field label="Salida">
-          {formatDateTime(t.departed_at)} · {formatKm(t.start_km)}
-        </Field>
-        {t.arrived_at && t.end_km !== null && (
-          <Field label="Llegada">
-            {formatDateTime(t.arrived_at)} · {formatKm(t.end_km)}
+    <div role="region" aria-label={`Viaje de ${t.plate}`} className="space-y-6 px-5 py-4">
+      <div className="grid gap-x-12 gap-y-6 md:grid-cols-2 xl:grid-cols-3">
+        <dl className="grid grid-cols-[96px_minmax(0,1fr)] content-start gap-x-4 gap-y-2.5 text-sm">
+          <Field label="Vehículo">
+            <RouterLink to={`/vehiculos/${t.vehicle_id}`} className="hover:underline">
+              {t.vehicle.make} {t.vehicle.model}
+            </RouterLink>
           </Field>
-        )}
-        {t.distance_km !== null && minutes !== null && (
-          <Field label="Recorrido">
-            {formatKm(t.distance_km)} en {formatDuration(minutes)}
+          <Field label="Conductor">
+            <RouterLink to={`/conductores/${t.driver_id}`} className="hover:underline">
+              {t.driver_name}
+            </RouterLink>
           </Field>
-        )}
-        <Field label="Cliente">{t.client || '—'}</Field>
-        <Field label="Carga">
-          {t.cargo || '—'}
-          {t.weight_kg > 0 && ` · ${formatWeight(t.weight_kg)}`}
-        </Field>
-      </dl>
+          <Field label="Salida">
+            {formatDateTime(t.departed_at)}
+            <span className="text-kumo-subtle"> · {formatKm(t.start_km)}</span>
+          </Field>
+          {t.arrived_at && t.end_km !== null && (
+            <Field label="Llegada">
+              {formatDateTime(t.arrived_at)}
+              <span className="text-kumo-subtle"> · {formatKm(t.end_km)}</span>
+            </Field>
+          )}
+          {t.distance_km !== null && minutes !== null && (
+            <Field label="Recorrido">
+              {formatKm(t.distance_km)} en {formatDuration(minutes)}
+            </Field>
+          )}
+        </dl>
 
-      {t.incidents.length > 0 ? (
-        <div className="space-y-2">
-          <h3 className="text-sm font-medium text-kumo-subtle">Incidentes</h3>
+        <dl className="grid grid-cols-[96px_minmax(0,1fr)] content-start gap-x-4 gap-y-2.5 text-sm">
+          <Field label="Cliente">{t.client || '—'}</Field>
+          <Field label="Carga">{t.cargo || '—'}</Field>
+          <Field label="Peso">{t.weight_kg > 0 ? formatWeight(t.weight_kg) : '—'}</Field>
+        </dl>
+
+        <div className="space-y-2.5 text-sm">
+          <p className="text-kumo-subtle">Incidentes</p>
+          {t.incidents.length === 0 && <p className="text-kumo-strong">Ninguno</p>}
           {t.incidents.map((incident) => (
-            <a
+            <RouterLink
               key={incident.id}
-              href={`/incidentes?id=${incident.id}`}
-              className="block rounded-lg bg-kumo-recessed p-3 hover:bg-kumo-tint"
+              to={`/incidentes?id=${incident.id}`}
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 hover:underline"
             >
               <IncidentBadge kind={incident.incident_kind} severity={incident.severity} />
-              <p className="mt-1 text-sm text-kumo-subtle">
+              <span className="text-kumo-subtle">
                 {incident.place} · {formatTime(incident.occurred_at)}
-              </p>
-            </a>
+              </span>
+            </RouterLink>
           ))}
         </div>
-      ) : (
-        <p className="text-sm text-kumo-subtle">Sin incidentes</p>
-      )}
+      </div>
 
       {!t.arrived_at && canClose && <CloseTripForm trip={t} />}
     </div>
@@ -354,29 +355,33 @@ function CloseTripForm({ trip }: { trip: Trip }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form onSubmit={handleSubmit} className="space-y-3 border-t border-kumo-line pt-5">
       <ErrorMessage error={close.error} />
-      <div className="grid grid-cols-2 gap-3">
-        <Input
-          label="Llegada"
-          type="datetime-local"
-          required
-          value={arrivedAt}
-          onChange={(e) => setArrivedAt(e.target.value)}
-        />
-        <Input
-          label="Km de llegada"
-          type="number"
-          min={trip.start_km}
-          required
-          description={`Salió con ${formatKm(trip.start_km)}`}
-          value={endKm}
-          onChange={(e) => setEndKm(e.target.value)}
-        />
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="w-60">
+          <Input
+            label="Llegada"
+            type="datetime-local"
+            required
+            value={arrivedAt}
+            onChange={(e) => setArrivedAt(e.target.value)}
+          />
+        </div>
+        <div className="w-44">
+          <Input
+            label="Km de llegada"
+            type="number"
+            min={trip.start_km}
+            required
+            value={endKm}
+            onChange={(e) => setEndKm(e.target.value)}
+          />
+        </div>
+        <Button type="submit" variant="primary" loading={close.isPending}>
+          Cerrar viaje
+        </Button>
+        <span className="pb-2 text-sm text-kumo-subtle">Salió con {formatKm(trip.start_km)}</span>
       </div>
-      <Button type="submit" variant="primary" loading={close.isPending}>
-        Cerrar viaje
-      </Button>
     </form>
   )
 }

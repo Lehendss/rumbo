@@ -22,7 +22,8 @@ test("registers a trip with its cargo and closes it in its row", async ({ page, 
   await expect(detail).toBeVisible();
   await expect(detail).toContainText(driver.full_name);
   await expect(detail).toContainText("Panelera Catamayo");
-  await expect(detail).toContainText("Panela · 1,6 t");
+  await expect(detail).toContainText("CargaPanela");
+  await expect(detail).toContainText("Peso1,6 t");
   await detail.getByLabel("Km de llegada").fill("10210");
   await detail.getByRole("button", { name: "Cerrar viaje" }).click();
   await expect(detail).toContainText("210 km en");
