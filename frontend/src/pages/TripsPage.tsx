@@ -1,18 +1,27 @@
 import { cn } from '@cloudflare/kumo'
+import { CaretDownIcon, CaretRightIcon } from '@phosphor-icons/react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useState, type FormEvent, type ReactNode } from 'react'
 import { api } from '../api/client'
 import type { Trip, TripDetail, TripPage } from '../api/types'
 import { useCanManageFleet } from '../auth/context'
 import { Badge } from '../components/Badge'
-import { Drawer } from '../components/Drawer'
 import { PageTitle } from '../components/PageHeader'
 import { PAGE_SIZE, Pagination } from '../components/Pagination'
 import { RegisterTripDialog } from '../components/RegisterTripDialog'
 import { Segmented } from '../components/Segmented'
 import { EmptyRow, LoadingRow, SortableTh, Table, TableBody, TableHead, Td, Tr } from '../components/Table'
 import { Button, ErrorMessage, Input, Link, Loading, SearchInput, Select } from '../components/ui'
-import { formatDate, formatDateTime, formatKm, formatTime, formatWeight, inputToIso, nowForInput, todayInEcuador } from '../lib/format'
+import {
+  formatDate,
+  formatDateTime,
+  formatKm,
+  formatTime,
+  formatWeight,
+  inputToIso,
+  nowForInput,
+  todayInEcuador,
+} from '../lib/format'
 import { formatDuration } from '../lib/fleet'
 import { bases } from '../lib/labels'
 import { invalidateFleet } from '../lib/queries'
@@ -48,14 +57,27 @@ function daysAgo(days: number): string {
 /** La llegada: la hora sola si llegó el mismo día que salió. */
 function arrival(trip: Trip): string {
   if (!trip.arrived_at) return ''
-  return formatDate(trip.arrived_at) === formatDate(trip.departed_at) ? formatTime(trip.arrived_at) : formatDateTime(trip.arrived_at)
+  return formatDate(trip.arrived_at) === formatDate(trip.departed_at)
+    ? formatTime(trip.arrived_at)
+    : formatDateTime(trip.arrived_at)
 }
 
 export function TripsPage() {
   const canManage = useCanManageFleet()
-  const [params, setParam] = useUrlState(['estado', 'sede', 'periodo', 'q', 'orden', 'id'] as const)
+  const [params, setParam] = useUrlState(['estado', 'sede', 'periodo', 'q', 'orden'] as const)
   const [page, setPage] = useState(1)
   const [registering, setRegistering] = useState(false)
+  // Los viajes abiertos debajo de su fila.
+  const [expanded, setExpanded] = useState<Set<number>>(new Set())
+
+  function toggle(id: number) {
+    setExpanded((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
 
   const period = PERIODS.find((p) => p.value === (params.periodo || '30')) ?? PERIODS[0]
   const sort = params.orden || DEFAULT_SORT
@@ -92,7 +114,6 @@ export function TripsPage() {
       className={className}
     />
   )
-  const selectedId = params.id ? Number(params.id) : null
 
   return (
     <div>
@@ -154,46 +175,59 @@ export function TripsPage() {
         <TableBody>
           {trips.isPending && <LoadingRow colSpan={8} />}
           {trips.data?.items.length === 0 && <EmptyRow colSpan={8}>Ningún viaje coincide.</EmptyRow>}
-          {trips.data?.items.map((trip) => (
-            <Tr
-              key={trip.id}
-              onClick={() => setParam('id', String(trip.id))}
-              className={cn('cursor-pointer hover:bg-kumo-tint', trip.id === selectedId && 'bg-kumo-info-tint')}
-            >
-              <Td>
-                {/* El botón deja abrir el panel con el teclado; la fila entera también lo abre. */}
-                <button type="button" className="text-left hover:underline" onClick={() => setParam('id', String(trip.id))}>
-                  {formatDateTime(trip.departed_at)}
-                </button>
-              </Td>
-              <Td>
-                <PlateChip plate={trip.plate} size="sm" />
-              </Td>
-              <Td className="max-w-44 truncate">{trip.driver_name}</Td>
-              <Td>
-                {trip.origin} → {trip.destination}
-              </Td>
-              <Td className="max-w-44 truncate">{trip.client || <span className="text-kumo-subtle">—</span>}</Td>
-              <Td className="text-right">{trip.weight_kg ? formatWeight(trip.weight_kg) : '—'}</Td>
-              <Td>{trip.arrived_at ? arrival(trip) : <Badge tone="info">En ruta</Badge>}</Td>
-              <Td className="text-right">{trip.distance_km === null ? '—' : formatKm(trip.distance_km)}</Td>
-            </Tr>
-          ))}
+          {trips.data?.items.map((trip) => {
+            const open = expanded.has(trip.id)
+            return (
+              <Fragment key={trip.id}>
+                <Tr
+                  onClick={() => toggle(trip.id)}
+                  className={cn('cursor-pointer hover:bg-kumo-tint', open && 'bg-kumo-elevated [&>td]:border-b-0')}
+                >
+                  <Td>
+                    {/* El botón deja abrir el viaje con el teclado; la fila entera también lo abre. */}
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      className="inline-flex items-center gap-2 text-left"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        toggle(trip.id)
+                      }}
+                    >
+                      {open ? <CaretDownIcon size={12} /> : <CaretRightIcon size={12} />}
+                      {formatDateTime(trip.departed_at)}
+                    </button>
+                  </Td>
+                  <Td>
+                    <PlateChip plate={trip.plate} size="sm" />
+                  </Td>
+                  <Td className="max-w-44 truncate">{trip.driver_name}</Td>
+                  <Td>
+                    {trip.origin} → {trip.destination}
+                  </Td>
+                  <Td className="max-w-44 truncate">{trip.client || <span className="text-kumo-subtle">—</span>}</Td>
+                  <Td className="text-right">{trip.weight_kg ? formatWeight(trip.weight_kg) : '—'}</Td>
+                  <Td>{trip.arrived_at ? arrival(trip) : <Badge tone="info">En ruta</Badge>}</Td>
+                  <Td className="text-right">{trip.distance_km === null ? '—' : formatKm(trip.distance_km)}</Td>
+                </Tr>
+                {open && (
+                  <Tr className="bg-kumo-elevated">
+                    <Td colSpan={8} className="whitespace-normal pt-1 pb-4 pl-10">
+                      <TripPanel id={trip.id} canClose={canManage} />
+                    </Td>
+                  </Tr>
+                )}
+              </Fragment>
+            )
+          })}
         </TableBody>
       </Table>
       <Pagination data={trips.data} onChange={setPage} />
 
-      <Drawer
-        open={selectedId !== null}
-        onClose={() => setParam('id', '')}
-        title={<TripTitle id={selectedId} />}
-      >
-        {selectedId !== null && <TripPanel id={selectedId} canClose={canManage} />}
-      </Drawer>
       <RegisterTripDialog
         open={registering}
         onOpenChange={setRegistering}
-        onRegistered={(trip) => setParam('id', String(trip.id))}
+        onRegistered={(trip) => setExpanded((current) => new Set(current).add(trip.id))}
       />
     </div>
   )
@@ -216,30 +250,27 @@ function useTrip(id: number | null) {
   })
 }
 
-function TripTitle({ id }: { id: number | null }) {
-  const trip = useTrip(id)
-  if (!trip.data) return 'Viaje'
-  return `${trip.data.origin} → ${trip.data.destination}`
-}
-
 function TripPanel({ id, canClose }: { id: number; canClose: boolean }) {
   const trip = useTrip(id)
   if (trip.error) return <ErrorMessage error={trip.error} />
   if (!trip.data) return <Loading />
   const t = trip.data
-  const minutes = t.arrived_at ? Math.round((new Date(t.arrived_at).getTime() - new Date(t.departed_at).getTime()) / 60_000) : null
+  const minutes = t.arrived_at
+    ? Math.round((new Date(t.arrived_at).getTime() - new Date(t.departed_at).getTime()) / 60_000)
+    : null
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <PlateChip plate={t.plate} type={t.vehicle.type} size="sm" href={`/vehiculos/${t.vehicle_id}`} />
-        <span className="text-kumo-subtle">
-          {t.vehicle.make} {t.vehicle.model}
-        </span>
-        {t.arrived_at ? <Badge>Llegó</Badge> : <Badge tone="info">En ruta</Badge>}
-      </div>
-
-      <dl className="grid grid-cols-[96px_1fr] gap-x-3 gap-y-2 text-sm">
+    <div
+      role="region"
+      aria-label={`Viaje de ${t.plate}`}
+      className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]"
+    >
+      <dl className="grid grid-cols-[88px_1fr] gap-x-3 gap-y-1.5 text-sm">
+        <Field label="Vehículo">
+          <Link href={`/vehiculos/${t.vehicle_id}`}>
+            {t.vehicle.make} {t.vehicle.model}
+          </Link>
+        </Field>
         <Field label="Conductor">
           <Link href={`/conductores/${t.driver_id}`}>{t.driver_name}</Link>
         </Field>
@@ -263,7 +294,7 @@ function TripPanel({ id, canClose }: { id: number; canClose: boolean }) {
         </Field>
       </dl>
 
-      {t.incidents.length > 0 && (
+      {t.incidents.length > 0 ? (
         <div className="space-y-2">
           <h3 className="text-sm font-medium text-kumo-subtle">Incidentes</h3>
           {t.incidents.map((incident) => (
@@ -279,6 +310,8 @@ function TripPanel({ id, canClose }: { id: number; canClose: boolean }) {
             </a>
           ))}
         </div>
+      ) : (
+        <p className="text-sm text-kumo-subtle">Sin incidentes</p>
       )}
 
       {!t.arrived_at && canClose && <CloseTripForm trip={t} />}
@@ -321,24 +354,26 @@ function CloseTripForm({ trip }: { trip: Trip }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 border-t border-kumo-line pt-4">
+    <form onSubmit={handleSubmit} className="space-y-3">
       <ErrorMessage error={close.error} />
-      <Input
-        label="Llegada"
-        type="datetime-local"
-        required
-        value={arrivedAt}
-        onChange={(e) => setArrivedAt(e.target.value)}
-      />
-      <Input
-        label="Km de llegada"
-        type="number"
-        min={trip.start_km}
-        required
-        description={`Salió con ${formatKm(trip.start_km)}`}
-        value={endKm}
-        onChange={(e) => setEndKm(e.target.value)}
-      />
+      <div className="grid grid-cols-2 gap-3">
+        <Input
+          label="Llegada"
+          type="datetime-local"
+          required
+          value={arrivedAt}
+          onChange={(e) => setArrivedAt(e.target.value)}
+        />
+        <Input
+          label="Km de llegada"
+          type="number"
+          min={trip.start_km}
+          required
+          description={`Salió con ${formatKm(trip.start_km)}`}
+          value={endKm}
+          onChange={(e) => setEndKm(e.target.value)}
+        />
+      </div>
       <Button type="submit" variant="primary" loading={close.isPending}>
         Cerrar viaje
       </Button>

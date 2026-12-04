@@ -1,6 +1,6 @@
 import { choose, expect, login, test } from "./helpers";
 
-test("registers a trip with its cargo and closes it from the drawer", async ({ page, fleet }) => {
+test("registers a trip with its cargo and closes it in its row", async ({ page, fleet }) => {
   const { vehicle, driver } = await fleet.vehicleWithDriver();
   await login(page, "fleet");
   await page.goto("/viajes");
@@ -17,30 +17,31 @@ test("registers a trip with its cargo and closes it from the drawer", async ({ p
   await dialog.getByLabel("Peso (kg)").fill("1600");
   await dialog.getByRole("button", { name: "Registrar salida" }).click();
 
-  // Al registrarla, se abre su panel.
-  const drawer = page.getByRole("dialog", { name: "Cuenca → Loja" });
-  await expect(drawer).toBeVisible();
-  await expect(drawer).toContainText(driver.full_name);
-  await expect(drawer).toContainText("Panelera Catamayo");
-  await expect(drawer).toContainText("Panela · 1,6 t");
-  await expect(drawer).toContainText("En ruta");
-  await drawer.getByLabel("Km de llegada").fill("10210");
-  await drawer.getByRole("button", { name: "Cerrar viaje" }).click();
-  await expect(drawer).toContainText("Llegó");
-  await expect(drawer).toContainText("210 km en");
-  await drawer.getByRole("button", { name: "Cerrar panel" }).click();
-  await expect(drawer).toHaveCount(0);
+  // Al registrarla, su fila queda abierta debajo.
+  const detail = page.getByRole("region", { name: `Viaje de ${vehicle.plate}` });
+  await expect(detail).toBeVisible();
+  await expect(detail).toContainText(driver.full_name);
+  await expect(detail).toContainText("Panelera Catamayo");
+  await expect(detail).toContainText("Panela · 1,6 t");
+  await detail.getByLabel("Km de llegada").fill("10210");
+  await detail.getByRole("button", { name: "Cerrar viaje" }).click();
+  await expect(detail).toContainText("210 km en");
+  await expect(detail.getByRole("button", { name: "Cerrar viaje" })).toHaveCount(0);
+  // Se pliega con su propia fila.
+  const row = page.getByRole("row", { name: new RegExp(vehicle.plate) }).first();
+  await row.getByRole("button", { expanded: true }).click();
+  await expect(detail).toHaveCount(0);
 
   // En la lista, por cliente.
   await page.getByRole("searchbox", { name: "Buscar viaje" }).fill("Panelera Catamayo");
   await expect(page.getByRole("row", { name: new RegExp(vehicle.plate) })).toContainText("210 km");
 
   await page.goto(`/vehiculos/${vehicle.id}/viajes`);
-  const row = page.getByRole("row", { name: /Cuenca → Loja/ });
-  await expect(row).toBeVisible();
-  await expect(row).toContainText("210 km");
-  await expect(row).toContainText(driver.full_name);
-  await expect(row).not.toContainText("En ruta");
+  const tabRow = page.getByRole("row", { name: /Cuenca → Loja/ });
+  await expect(tabRow).toBeVisible();
+  await expect(tabRow).toContainText("210 km");
+  await expect(tabRow).toContainText(driver.full_name);
+  await expect(tabRow).not.toContainText("En ruta");
 });
 
 test("the trips list sorts by its headers", async ({ page }) => {
